@@ -1,0 +1,26 @@
+nutrient,taco_column,taco_values,nevo_code,nevo_values,taco_cdno,nevo_cdno,classes
+Protein,protein,576,PROT,3346,CDNO_0200040,CDNO_0200040,same
+Fiber,dietary_fiber,355,FIBT,3346,CDNO_0200035,CDNO_0200035,same
+Monounsaturated fatty acids,mufa,393,FAMSCIS,1671,CDNO_0200456,CDNO_0200456,same
+Vitamin A,rae,176,VITA_RAE,1639,,,neither
+Vitamin A,re,176,VITA_RE,1639,,,neither
+Vitamin A,retinol,126,RETOL,1630,CDNO_0200420,CDNO_0200420,same
+Vitamin C,vitamin_c,208,VITC,1631,CDNO_0200192,CDNO_0200192,same
+Vitamin D,,0,VITD,1626,,CDNO_0200201,not in TACO
+Vitamin E,,0,VITE,1456,,CDNO_0200203,not in TACO
+Thiamin,thiamin,392,THIA,1629,CDNO_0200184,CDNO_0200526,different
+Riboflavin,riboflavin,311,RIBF,1631,CDNO_0200185,CDNO_0200185,same
+Vitamin B12,,0,VITB12,1649,,CDNO_0200534,not in TACO
+Folate,,0,FOL,1620,,,not in TACO
+Folate,,0,FOLFD,1618,,,not in TACO
+Calcium,calcium,579,CA,1651,CDNO_0200544,CDNO_0200544,same
+Iron,iron,554,FE,1669,CDNO_0200651,CDNO_0200651,same
+Zinc,zinc,543,ZN,1579,CDNO_0200670,CDNO_0200670,same
+Potassium,potassium,582,K,1648,CDNO_0200592,CDNO_0200592,same
+Magnesium,magnesium,577,MG,1592,CDNO_0200570,CDNO_0200570,same
+Fat,lipids,560,FAT,3346,CDNO_0200068,,TACO only
+Saturated fat,sfa,417,FASAT,1673,CDNO_0200458,CDNO_0200458,same
+Cholesterol,cholesterol,257,CHORL,1650,CDNO_0200123,CDNO_0200123,same
+Sugars (total),,0,SUGAR,1672,,CDNO_0200034,not in TACO
+Sugars (added),,0,,0,,,in neither table
+Sodium,sodium,523,NA,1672,CDNO_0200599,CDNO_0200599,same

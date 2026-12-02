@@ -33,6 +33,7 @@ import taco_typing_state as state  # noqa: E402
 
 from taco_rdf import sparql  # noqa: E402
 from taco_rdf.evaluation import review_hash  # noqa: E402
+from taco_rdf.type_review import input_path  # noqa: E402
 
 ROUND = ROOT / "data" / "alignment" / "review" / "round-1"
 SHEET = ROOT / "build" / "taco" / "foodon_round3" / "candidates.csv"
@@ -112,8 +113,9 @@ def check_nevo_names(cells: list[tuple[str, str]], names: set[str], labels: set[
 
 
 def check_manifest(manifest: dict) -> list[str]:
+    # inputs that may change after the review (type_review.AUDITS) are read in the round's frozen copy
     out = [f"5. {path} changed since the round was prepared" for path, h in manifest["inputs"].items()
-           if review_hash(ROOT / path) != h]
+           if review_hash(input_path(ROUND, path)) != h]
     for key, path in (("context_sha256", ROUND / "context.csv"), ("items_sha256", ROUND / "items.csv"),
                       ("candidates_sha256", SHEET)):
         if review_hash(path) != manifest[key]:

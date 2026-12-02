@@ -27,6 +27,35 @@ are in `data/alignment/review/round-1/`. RDF parsing and certificate extraction 
 Lean's kernel. The checks verify faithful application of completed human judgements, not nutritional
 accuracy. See [the application report](../analysis/review_application.md) for the final delivery.
 
+## The group's proposals — 2026-11-25
+
+Negar's, Tad's and Vivishwan's suggestions of 17–23 November, tested before answering them. None changes the export,
+the native graph or NICE-Food's data; logs are in `build/verification/`.
+
+| Check | What it compares | Result |
+| --- | --- | --- |
+| [connection_types_check.py](connection_types_check.py) | The SSSOM mapping set of [scripts/connection_types.py](../scripts/connection_types.py), the kind of each of TACO's nutrient connections to CDNO, ChEBI and NEVO: sssom-py's validator and converter; the mappings derived again from the two CSV files; the export read with rdflib (a value is typed exactly when its nutrient has a close or exact CDNO link); `cdno_measurement_types` when a close link is made exact or related; NICE-Food's queries with Jena ARQ with and without the set; SHACL ([sssom_mapping_shapes.ttl](sssom_mapping_shapes.ttl)) with pyshacl and Jena; Lean | 167 mappings, valid for sssom-py, whose RDF is isomorphic to ours; none of TACO's 63 CDNO links is exact (54 close, 9 related), 18,131 values typed through close links; a close link made exact gives the same export; 6 queries with rows give the same rows with the set; 6 SHACL mutants, 6 Lean mutants and 4 input mutants rejected |
+| [lean/ConnectionTypes.lean](lean/ConnectionTypes.lean) | Proofs, in Lean 4 (core), of what the export keeps of a connection's kind | 7 theorems: no function of the export gives back the kind (exact and close look the same; related and none look the same); the rule makes a link to NEVO's code exact exactly when the verdict is the same quantity |
+| [test_connection_types_properties.py](test_connection_types_properties.py) | Hypothesis: any mappings through the TSV and the RDF forms; the RDF asserts no SKOS mapping | 3 properties hold |
+| [cdno_granularity_check.py](cdno_granularity_check.py) | [analysis/cdno_granularity.md](../analysis/cdno_granularity.md), Tad's 11 statements on CDNO (release 2026-11-17), Negar's 22 priority nutrients and the 41 shared codes: CDNO read again with Python's XML parser; NEVO 2023 with rdflib and NEVO 2021 line by line; ChEBI's hierarchy from OLS; verdicts decided again; tables counted again; Lean | 1,163 classes with 0 differences; 11 of 11 verdicts the same (8 confirmed, 1 partly, 1 confirmed for CDNO's INFOODS codes, 1 a suggestion); TACO has 16 of the 22 nutrients; 31 of 41 shared codes carry the same CDNO class in both tables; 3 Lean and 4 fact mutants rejected |
+| [foodon_candidate_recall_check.py](foodon_candidate_recall_check.py) | [analysis/foodon_candidate_recall.md](../analysis/foodon_candidate_recall.md), how often the automatic FoodOn candidates held the reviewed class: counted again by column position and one regular expression; Lean | 324 of 597 foods (54.3%), 74.9% of the agreed and 24.8% of the adjudicated; 3 Lean and 2 input mutants rejected |
+
+## Lemay et al. (2026)'s mapping methods — 2026-11-26 to 2026-11-29
+
+The automated mapping methods Negar pointed to (J Nutr 2026), applied to TACO's foods and FoodOn
+([analysis/foodon_lemay_methods.md](../analysis/foodon_lemay_methods.md)), and the change of TACO's English names to
+FoodOn's American usage that the measurement supported. The paper's libraries run in their own environment
+(torch, sentence-transformers, scikit-learn, rapidfuzz, spaCy 3.8.18 with en_core_web_sm 3.8.0); gte-large in float32.
+
+| Check | What it compares | Result |
+| --- | --- | --- |
+| [foodon_lemay_replication_check.py](foodon_lemay_replication_check.py) | The script's methods on the paper's own NHANES-to-DFG2 data (repository commit eef9b62), item by item against its published CSV: the paper's metric recomputed from its CSV; each best score and match, ties allowed (the paper orders targets with `list(set(...))`); Lean | the published accuracies exactly (121, 616 and 626 of 1,304); embeddings: all 1,304 scores within 1.3e-6, every match the paper's; fuzzy and TF-IDF, which clean text with spaCy, whose version the paper does not pin: about 160 and 25 items differ slightly, reported as known differences (spaCy 3.7.5 with 3.7.1 agrees less); 4 Lean and 2 input mutants rejected |
+| [foodon_lemay_methods_check.py](foodon_lemay_methods_check.py) | TACO's 597 foods against FoodOn's 28,684 labels, scored against the reviewed classes: the ground truth and groups read again from the adjudication files; the results counted again by column position; with `--libraries`, fuzzy, TF-IDF and the embeddings computed afresh; Lean (`build/verification/FoodOnLemayMethods.lean`, `FoodOnNameVersions.lean`) | with the American names: the reviewed class first for 269 foods (45.1%), in the top 5 for 371, the top 15 for 433, the top 100 for 514; 0 foods inconsistent when computed afresh; the embeddings' best match and its rank agree in both result files (a Lean theorem); the published names reproduce the results food by food; the paired test (exact McNemar) recounted and its p numerators proved in Lean (American against British: p = 0.031 for the top 1); 6 Lean and 2 count mutants rejected |
+| the same check, NICE-Food's set-up (checks 6, 7) and NEVO (check 9) | FoodOn's classes under food product read again with Python's XML parser instead of rdflib (NICE-Food's reader); the set-ups' ranks counted again; NICE-Food's NEVO items read again (NEVO 2023 with rdflib, NEVO 2021 line by line); a privacy scan of the committed files; Lean (`FoodOnNevo.lean`, facts only) | 12,374 classes with the same label, definition, parents and JSON text (one class, FOODON_03301155, has an IRI as its definition, read as NICE-Food reads it); top 15 on TACO: the paper's set-up 72.5%, food product labels 59.3%, NICE-Food's JSON texts 22.3% (421 of the 597 reviewed classes are under food product); on NICE-Food's 1,300 typed NEVO items: 79.6%, 68.5% and 30.8%; a class a set-up cannot reach is never found (Lean); no NEVO name in the committed report or table; mutants rejected |
+| [food_names_variants_check.py](food_names_variants_check.py) | The American (as FoodOn writes) and British (as NICE-Food's NEVO writes) versions of the English names, from the names the reviewers saw: read by column position; VarCon (SCOWL, pinned by checksum) for spellings preferred in one dialect only; the published file byte for byte | 35 and 39 names changed, each the table's; the American version keeps one British spelling FoodOn itself prefers (omelette), the British none American; the published file is the American version; 2 mutants rejected |
+| [taco_nevo_links_check.py](taco_nevo_links_check.py) | [analysis/taco_nevo_links.md](../analysis/taco_nevo_links.md), TACO's foods linked to NICE-Food's NEVO foods by the same FoodOn class, by classes one step apart, and by name (the paper's embeddings, food to food): NEVO read again; the pairs one step apart computed again from the pinned FoodOn with Python's XML parser instead of Fuseki's SPARQL; with `--libraries`, the names embedded again; the report counted again; a privacy scan; comparable values read again; the review marks on the pairs one step apart computed again (NEVO's names read again, a tokenizer of its own, subclasses counted with xml.etree instead of Fuseki); Lean, which applies the marks' rules to the facts computed again | 183 pairs of the same class (135 TACO foods); 474 pairs one step apart, the same set by both routes (33,616 direct FoodOn edges); 252 of 597 TACO foods linked either way; 235 mutual nearest pairs by name, 31 kept with different classes (8 with an EFSA class on TACO's side) and 7 whose NEVO food has no class; 3,766 comparable values now, 4,062 with NEVO's four fixes; marks A 120, B 76, C 232, none 166 (C at 5, 10, 20 subclasses: 352, 232, 111), the same by both routes (2026-12-01); no NEVO name in the report; 5 Lean mutants rejected |
+| [tests/test_type_review_application.py](../tests/test_type_review_application.py) | Review round 1 checked against the names its reviewers saw (its frozen copy) once the published names change | a revised names file leaves the round valid; a changed frozen copy is refused |
+
 ## Earlier verification runs
 
 The project's own tests check its code on examples. The checks here verify it in independent ways: a proof
@@ -152,6 +181,32 @@ Hypothesis, SciPy and pypdf are not project dependencies; install them in a sepa
 pip install --target $env:TEMP\verifylibs hypothesis scipy pypdf
 $env:PYTHONPATH = "src;$env:TEMP\verifylibs"
 lean verification\lean\TacoRules.lean
+# The group's proposals: sssom-py in its own environment; CDNO and ChEBI are fetched into build/external/
+python -m venv $env:TEMP\sssomenv; & $env:TEMP\sssomenv\Scripts\pip install sssom
+python scripts\connection_types.py
+python verification\connection_types_check.py --sssom $env:TEMP\sssomenv\Scripts\sssom.exe
+python -m pytest verification\test_connection_types_properties.py
+python scripts\cdno_granularity.py
+python verification\cdno_granularity_check.py
+python scripts\foodon_candidate_recall.py
+python verification\foodon_candidate_recall_check.py
+# Lemay et al. (2026)'s methods: the paper's libraries in their own environment ($env:TEMP\lemay here)
+python -m venv $env:TEMP\lemay; & $env:TEMP\lemay\Scripts\pip install torch sentence-transformers scikit-learn rapidfuzz spacy rdflib pandas
+& $env:TEMP\lemay\Scripts\python -m spacy download en_core_web_sm
+& $env:TEMP\lemay\Scripts\python verification\foodon_lemay_replication_check.py
+& $env:TEMP\lemay\Scripts\python scripts\foodon_lemay_methods.py match
+python scripts\food_names_variants.py
+python verification\food_names_variants_check.py
+& $env:TEMP\lemay\Scripts\python scripts\foodon_lemay_methods.py names-variants
+& $env:TEMP\lemay\Scripts\python scripts\foodon_lemay_methods.py nice-food
+python scripts\foodon_lemay_methods.py report
+& $env:TEMP\lemay\Scripts\python verification\foodon_lemay_methods_check.py --libraries
+python scripts\taco_nevo_links.py hierarchy   # Fuseki's taco_nevo dataset loaded
+python scripts\taco_nevo_links.py classify    # Fuseki's taco_nevo dataset loaded
+python scripts\taco_nevo_links.py nutrients   # Fuseki's nicefood dataset loaded
+& $env:TEMP\lemay\Scripts\python scripts\taco_nevo_links.py names
+python scripts\taco_nevo_links.py report
+& $env:TEMP\lemay\Scripts\python verification\taco_nevo_links_check.py --libraries
 python verification\differential.py
 python verification\boundary_impact.py
 python -m pytest verification\test_properties.py

@@ -101,7 +101,7 @@
         <https://w3id.org/taco-rdf/id/measurement/10/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/10/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/10/zinc> ;
-    skos:prefLabel "Biscuit, sweet, strawberry filled"@en,
+    skos:prefLabel "Cookie, strawberry filled"@en,
         "Biscoito, doce, recheado com morango"@pt .
 
 <https://w3id.org/taco-rdf/id/food/100> a obo:FOODON_03311420,
@@ -565,7 +565,7 @@
         <https://w3id.org/taco-rdf/id/measurement/11/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/11/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/11/zinc> ;
-    skos:prefLabel "Biscuit, sweet, wafer, chocolate filled"@en,
+    skos:prefLabel "Cookie, wafer, chocolate filled"@en,
         "Biscoito, doce, wafer, recheado de chocolate"@pt .
 
 <https://w3id.org/taco-rdf/id/food/110> a obo:FOODON_03301570,
@@ -984,7 +984,7 @@
         <https://w3id.org/taco-rdf/id/measurement/12/sodium>,
         <https://w3id.org/taco-rdf/id/measurement/12/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/12/zinc> ;
-    skos:prefLabel "Biscuit, sweet, wafer, strawberry filled"@en,
+    skos:prefLabel "Cookie, wafer, strawberry filled"@en,
         "Biscoito, doce, wafer, recheado de morango"@pt .
 
 <https://w3id.org/taco-rdf/id/food/120> a obo:FOODON_03000084,
@@ -1478,7 +1478,7 @@
         <https://w3id.org/taco-rdf/id/measurement/13/sodium>,
         <https://w3id.org/taco-rdf/id/measurement/13/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/13/zinc> ;
-    skos:prefLabel "Biscuit, savoury, cream cracker"@en,
+    skos:prefLabel "Cracker, cream cracker"@en,
         "Biscoito, salgado, cream cracker"@pt .
 
 <https://w3id.org/taco-rdf/id/food/130> a obo:FOODON_03302304,
@@ -2817,7 +2817,7 @@
         <https://w3id.org/taco-rdf/id/measurement/159/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/159/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/159/zinc> ;
-    skos:prefLabel "Tomato, sauce, industrialised"@en,
+    skos:prefLabel "Tomato, sauce, industrialized"@en,
         "Tomate, molho industrializado"@pt .
 
 <https://w3id.org/taco-rdf/id/food/16> a obo:FOODON_03305417,
@@ -3578,7 +3578,7 @@
         <https://w3id.org/taco-rdf/id/measurement/176/valine>,
         <https://w3id.org/taco-rdf/id/measurement/176/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/176/zinc> ;
-    skos:prefLabel "Banana, sweet paste bar"@en,
+    skos:prefLabel "Banana, paste bar"@en,
         "Banana, doce em barra"@pt .
 
 <https://w3id.org/taco-rdf/id/food/177> a obo:FOODON_00004184,
@@ -4496,7 +4496,7 @@
         <https://w3id.org/taco-rdf/id/measurement/198/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/198/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/198/zinc> ;
-    skos:prefLabel "Guava, sweet paste (goiabada)"@en,
+    skos:prefLabel "Guava, paste (goiabada)"@en,
         "Goiaba, doce em pasta"@pt .
 
 <https://w3id.org/taco-rdf/id/food/199> a obo:FOODON_03305326,
@@ -4531,7 +4531,7 @@
         <https://w3id.org/taco-rdf/id/measurement/199/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/199/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/199/zinc> ;
-    skos:prefLabel "Guava, sweet paste with peel (cascão)"@en,
+    skos:prefLabel "Guava, paste with peel (cascão)"@en,
         "Goiaba, doce, cascão"@pt .
 
 <https://w3id.org/taco-rdf/id/food/2> a obo:FOODON_00004679,
@@ -5648,7 +5648,7 @@
         <https://w3id.org/taco-rdf/id/measurement/224/valine>,
         <https://w3id.org/taco-rdf/id/measurement/224/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/224/zinc> ;
-    skos:prefLabel "Papaya, sweet in syrup, drained"@en,
+    skos:prefLabel "Papaya, in syrup, drained"@en,
         "Mamão, doce em calda, drenado"@pt .
 
 <https://w3id.org/taco-rdf/id/food/225> a obo:FOODON_03401739,
@@ -5769,7 +5769,7 @@
         <https://w3id.org/taco-rdf/id/measurement/227/valine>,
         <https://w3id.org/taco-rdf/id/measurement/227/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/227/zinc> ;
-    skos:prefLabel "Papaya, green, sweet in syrup, drained"@en,
+    skos:prefLabel "Papaya, green, in syrup, drained"@en,
         "Mamão verde, doce em calda, drenado"@pt .
 
 <https://w3id.org/taco-rdf/id/food/228> a obo:FOODON_03301813,
@@ -10427,7 +10427,7 @@
         <https://w3id.org/taco-rdf/id/measurement/32/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/32/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/32/zinc> ;
-    skos:prefLabel "Flour, rye, wholemeal"@en,
+    skos:prefLabel "Flour, rye, whole grain"@en,
         "Farinha, de centeio, integral"@pt .
 
 <https://w3id.org/taco-rdf/id/food/320> a obo:FOODON_03542404,
@@ -11581,7 +11581,7 @@
         <https://w3id.org/taco-rdf/id/measurement/340/sodium>,
         <https://w3id.org/taco-rdf/id/measurement/340/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/340/zinc> ;
-    skos:prefLabel "Beef, striploin (contra-filé), breaded and fried (milanesa)"@en,
+    skos:prefLabel "Beef, strip loin (contra-filé), breaded and fried (milanesa)"@en,
         "Carne, bovina, contra-filé, à milanesa"@pt .
 
 <https://w3id.org/taco-rdf/id/food/341> a obo:FOODON_02000212,
@@ -11730,7 +11730,7 @@
         <https://w3id.org/taco-rdf/id/measurement/343/sodium>,
         <https://w3id.org/taco-rdf/id/measurement/343/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/343/zinc> ;
-    skos:prefLabel "Beef, striploin (contra-filé), with fat, raw"@en,
+    skos:prefLabel "Beef, strip loin (contra-filé), with fat, raw"@en,
         "Carne, bovina, contra-filé, com gordura, cru"@pt .
 
 <https://w3id.org/taco-rdf/id/food/344> a obo:FOODON_02000123,
@@ -11779,7 +11779,7 @@
         <https://w3id.org/taco-rdf/id/measurement/344/sodium>,
         <https://w3id.org/taco-rdf/id/measurement/344/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/344/zinc> ;
-    skos:prefLabel "Beef, striploin (contra-filé), with fat, grilled"@en,
+    skos:prefLabel "Beef, strip loin (contra-filé), with fat, grilled"@en,
         "Carne, bovina, contra-filé, com gordura, grelhado"@pt .
 
 <https://w3id.org/taco-rdf/id/food/345> a obo:FOODON_02000124,
@@ -11828,7 +11828,7 @@
         <https://w3id.org/taco-rdf/id/measurement/345/sodium>,
         <https://w3id.org/taco-rdf/id/measurement/345/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/345/zinc> ;
-    skos:prefLabel "Beef, striploin (contra-filé), fat trimmed, raw"@en,
+    skos:prefLabel "Beef, strip loin (contra-filé), fat trimmed, raw"@en,
         "Carne, bovina, contra-filé, sem gordura, cru"@pt .
 
 <https://w3id.org/taco-rdf/id/food/346> a obo:FOODON_02000123,
@@ -11875,7 +11875,7 @@
         <https://w3id.org/taco-rdf/id/measurement/346/sodium>,
         <https://w3id.org/taco-rdf/id/measurement/346/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/346/zinc> ;
-    skos:prefLabel "Beef, striploin (contra-filé), fat trimmed, grilled"@en,
+    skos:prefLabel "Beef, strip loin (contra-filé), fat trimmed, grilled"@en,
         "Carne, bovina, contra-filé, sem gordura, grelhado"@pt .
 
 <https://w3id.org/taco-rdf/id/food/347> a obo:FOODON_02000203,
@@ -13158,7 +13158,7 @@
         <https://w3id.org/taco-rdf/id/measurement/37/sodium>,
         <https://w3id.org/taco-rdf/id/measurement/37/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/37/zinc> ;
-    skos:prefLabel "Lasagne, fresh pasta, cooked"@en,
+    skos:prefLabel "Lasagna, fresh pasta, cooked"@en,
         "Lasanha, massa fresca, cozida"@pt .
 
 <https://w3id.org/taco-rdf/id/food/370> a obo:FOODON_02000147,
@@ -13705,7 +13705,7 @@
         <https://w3id.org/taco-rdf/id/measurement/38/sodium>,
         <https://w3id.org/taco-rdf/id/measurement/38/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/38/zinc> ;
-    skos:prefLabel "Lasagne, fresh pasta, raw"@en,
+    skos:prefLabel "Lasagna, fresh pasta, raw"@en,
         "Lasanha, massa fresca, crua"@pt .
 
 <https://w3id.org/taco-rdf/id/food/380> a obo:FOODON_02000146,
@@ -17492,7 +17492,7 @@
         <https://w3id.org/taco-rdf/id/measurement/449/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/449/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/449/zinc> ;
-    skos:prefLabel "Yogurt, plain, skimmed"@en,
+    skos:prefLabel "Yogurt, plain, nonfat"@en,
         "Iogurte, natural, desnatado"@pt .
 
 <https://w3id.org/taco-rdf/id/food/45> a obo:FOODON_03302665,
@@ -17569,7 +17569,7 @@
         <https://w3id.org/taco-rdf/id/measurement/450/sodium>,
         <https://w3id.org/taco-rdf/id/measurement/450/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/450/zinc> ;
-    skos:prefLabel "Yogurt, pineapple flavoured"@en,
+    skos:prefLabel "Yogurt, pineapple flavored"@en,
         "Iogurte, sabor abacaxi"@pt .
 
 <https://w3id.org/taco-rdf/id/food/451> a obo:FOODON_03307441,
@@ -17619,7 +17619,7 @@
         <https://w3id.org/taco-rdf/id/measurement/451/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/451/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/451/zinc> ;
-    skos:prefLabel "Yogurt, strawberry flavoured"@en,
+    skos:prefLabel "Yogurt, strawberry flavored"@en,
         "Iogurte, sabor morango"@pt .
 
 <https://w3id.org/taco-rdf/id/food/452> a obo:FOODON_03317605,
@@ -17670,7 +17670,7 @@
         <https://w3id.org/taco-rdf/id/measurement/452/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/452/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/452/zinc> ;
-    skos:prefLabel "Yogurt, peach flavoured"@en,
+    skos:prefLabel "Yogurt, peach flavored"@en,
         "Iogurte, sabor pêssego"@pt .
 
 <https://w3id.org/taco-rdf/id/food/453> a obo:FOODON_03304384,
@@ -17819,7 +17819,7 @@
         <https://w3id.org/taco-rdf/id/measurement/455/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/455/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/455/zinc> ;
-    skos:prefLabel "Milk, cow, chocolate flavoured"@en,
+    skos:prefLabel "Milk, cow, chocolate flavored"@en,
         "Leite, de vaca, achocolatado"@pt .
 
 <https://w3id.org/taco-rdf/id/food/456> a obo:FOODON_03310016,
@@ -17869,7 +17869,7 @@
         <https://w3id.org/taco-rdf/id/measurement/456/sodium>,
         <https://w3id.org/taco-rdf/id/measurement/456/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/456/zinc> ;
-    skos:prefLabel "Milk, cow, skimmed, powder"@en,
+    skos:prefLabel "Milk, cow, skim, powder"@en,
         "Leite, de vaca, desnatado, pó"@pt .
 
 <https://w3id.org/taco-rdf/id/food/457> a obo:FOODON_03317579,
@@ -17901,7 +17901,7 @@
         <https://w3id.org/taco-rdf/id/measurement/457/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/457/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/457/zinc> ;
-    skos:prefLabel "Milk, cow, skimmed, UHT"@en,
+    skos:prefLabel "Milk, cow, skim, UHT"@en,
         "Leite, de vaca, desnatado, UHT"@pt .
 
 <https://w3id.org/taco-rdf/id/food/458> a obo:FOODON_00005478,
@@ -18623,7 +18623,7 @@
         <https://w3id.org/taco-rdf/id/measurement/470/retinol>,
         <https://w3id.org/taco-rdf/id/measurement/470/sodium>,
         <https://w3id.org/taco-rdf/id/measurement/470/zinc> ;
-    skos:prefLabel "Sports drink, assorted flavours"@en,
+    skos:prefLabel "Sports drink, assorted flavors"@en,
         "Bebida isotônica, sabores variados"@pt .
 
 <https://w3id.org/taco-rdf/id/food/471> a obo:FOODON_00001244,
@@ -19938,7 +19938,7 @@
         <https://w3id.org/taco-rdf/id/measurement/500/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/500/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/500/zinc> ;
-    skos:prefLabel "Pumpkin sweet, creamy (doce de abóbora)"@en,
+    skos:prefLabel "Pumpkin dessert, creamy (doce de abóbora)"@en,
         "Doce, de abóbora, cremoso"@pt .
 
 <https://w3id.org/taco-rdf/id/food/501> a obo:FOODON_00003138,
@@ -20619,7 +20619,7 @@
         <https://w3id.org/taco-rdf/id/measurement/515/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/515/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/515/zinc> ;
-    skos:prefLabel "Gelatin, assorted flavours, powder"@en,
+    skos:prefLabel "Gelatin, assorted flavors, powder"@en,
         "Gelatina, sabores variados, pó"@pt .
 
 <https://w3id.org/taco-rdf/id/food/516> a obo:FOODON_03309467,
@@ -20770,7 +20770,7 @@
         <https://w3id.org/taco-rdf/id/measurement/52/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/52/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/52/zinc> ;
-    skos:prefLabel "Bread, wheat, sandwich loaf, wholemeal"@en,
+    skos:prefLabel "Bread, whole wheat, sandwich loaf"@en,
         "Pão, trigo, forma, integral"@pt .
 
 <https://w3id.org/taco-rdf/id/food/520> a obo:FOODON_03303700,
@@ -21240,7 +21240,7 @@
         <https://w3id.org/taco-rdf/id/measurement/529/sodium>,
         <https://w3id.org/taco-rdf/id/measurement/529/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/529/zinc> ;
-    skos:prefLabel "Bife à cavalo (steak with fried egg), striploin"@en,
+    skos:prefLabel "Bife à cavalo (steak with fried egg), strip loin"@en,
         "Bife à cavalo, com contra filé"@pt .
 
 <https://w3id.org/taco-rdf/id/food/53> a obo:FOODON_03301931,
@@ -24168,7 +24168,7 @@
         <https://w3id.org/taco-rdf/id/measurement/585/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/585/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/585/zinc> ;
-    skos:prefLabel "Lupin (tremoço), raw"@en,
+    skos:prefLabel "Lupine (tremoço), raw"@en,
         "Tremoço, cru"@pt .
 
 <https://w3id.org/taco-rdf/id/food/586> a obo:FOODON_00003757,
@@ -24214,7 +24214,7 @@
         <https://w3id.org/taco-rdf/id/measurement/586/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/586/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/586/zinc> ;
-    skos:prefLabel "Lupin (tremoço), pickled"@en,
+    skos:prefLabel "Lupine (tremoço), pickled"@en,
         "Tremoço, em conserva"@pt .
 
 <https://w3id.org/taco-rdf/id/food/587> a obo:FOODON_00003523,
@@ -25661,7 +25661,7 @@
         <https://w3id.org/taco-rdf/id/measurement/8/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/8/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/8/zinc> ;
-    skos:prefLabel "Biscuit, sweet, cornstarch (maisena)"@en,
+    skos:prefLabel "Cookie, corn starch (maisena)"@en,
         "Biscoito, doce, maisena"@pt .
 
 <https://w3id.org/taco-rdf/id/food/80> a obo:FOODON_03000019,
@@ -26113,7 +26113,7 @@
         <https://w3id.org/taco-rdf/id/measurement/9/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/9/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/9/zinc> ;
-    skos:prefLabel "Biscuit, sweet, chocolate filled"@en,
+    skos:prefLabel "Cookie, chocolate filled"@en,
         "Biscoito, doce, recheado com chocolate"@pt .
 
 <https://w3id.org/taco-rdf/id/food/90> a obo:FOODON_03310054,
@@ -26163,7 +26163,7 @@
         <https://w3id.org/taco-rdf/id/measurement/90/thiamin>,
         <https://w3id.org/taco-rdf/id/measurement/90/vitamin_c>,
         <https://w3id.org/taco-rdf/id/measurement/90/zinc> ;
-    skos:prefLabel "Potato, crisps, industrialised"@en,
+    skos:prefLabel "Potato chips, industrialized"@en,
         "Batata, frita, tipo chips, industrializada"@pt .
 
 <https://w3id.org/taco-rdf/id/food/91> a obo:FOODON_03306100,
@@ -223531,4 +223531,3 @@
 <https://w3id.org/taco-rdf/id/nutrient/carbohydrate> a fio:Nutrient ;
     rdfs:label "Carbohydrate"@en,
         "Carboidrato"@pt .
-

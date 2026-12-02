@@ -22,6 +22,9 @@ NEVONUT = Namespace("https://data.rivm.nl/data/nvip/bigfood/nevo/nutrient#")
 # The tables each food item is a version of (dcterms:isVersionOf), in TACO's NICE-Food export and NICE-Food's.
 TACO_SOURCE = URIRef("https://nepa.unicamp.br/tabela-brasileira-de-composicao-de-alimentos-4a-edicao/")
 NEVO_SOURCE = URIRef("https://www.rivm.nl/nederlands-voedingsstoffenbestand")
+# SSSOM, the OBO Foundry's standard for mapping sets, and the vocabulary its mapping justifications come from.
+SSSOM = Namespace("https://w3id.org/sssom/")
+SEMAPV = Namespace("https://w3id.org/semapv/vocab/")
 
 PREFIXES = {
     "taco": TACO,
@@ -89,9 +92,11 @@ __all__ = [
     "RDFS",
     "REVIEW_DIR",
     "ROOT",
+    "SEMAPV",
     "SH",
     "SHAPES_DIR",
     "SKOS",
+    "SSSOM",
     "TACO",
     "TACO_SOURCE",
     "UNIT",

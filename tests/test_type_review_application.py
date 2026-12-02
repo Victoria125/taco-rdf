@@ -25,6 +25,15 @@ def write(path, rows):
     path.write_bytes(tr.csv_bytes(rows, list(rows[0]), "\r\n"))
 
 
+def names_rows(english):
+    """Rows of an English names file for the three fixture foods, named '<english> <n>'."""
+    return [
+        {"food_number": str(i), "name_pt": f"Food {i}", "name_en": f"{english} {i}",
+         "status": "draft", "note": ""}
+        for i in (1, 2, 3)
+    ]
+
+
 def seal(folder):
     receipt = json.loads((folder / "adjudication-receipt.json").read_text(encoding="utf-8"))
     receipt["outputs_sha256"] = {
@@ -66,6 +75,7 @@ def review(tmp_path):
     ]
     write(root / "analysis/data/foodon_types.csv", baseline)
     write(root / "analysis/data/foodon_typing_gaps.csv", [{"food_number": "2"}])
+    write(root / "data/labels/food_names_en.csv", names_rows("Food"))
     context = [
         {
             "food_number": str(i),
@@ -151,6 +161,7 @@ def review(tmp_path):
     inputs = (
         "analysis/data/foodon_types.csv",
         "analysis/data/foodon_typing_gaps.csv",
+        "data/labels/food_names_en.csv",
         "ontology/imports/foodon-classes.tsv",
         "docs/alignment-review-v3.md",
     )
@@ -253,6 +264,17 @@ def test_regenerated_audits_do_not_change_the_frozen_review(review):
     (root / "analysis/data/foodon_types.csv").write_text("regenerated\n", encoding="utf-8")
     assert len(tr.validate(folder, root=root).rows) == 3
     (folder / "baseline/analysis/data/foodon_types.csv").write_text("corrupted\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="inputs differ"):
+        tr.validate(folder, root=root)
+
+
+def test_revised_english_names_do_not_change_the_frozen_review(review):
+    """The draft English names may be revised after a round; the round keeps, and is checked against,
+    the names its reviewers saw."""
+    root, folder, _, _ = review
+    write(root / "data/labels/food_names_en.csv", names_rows("Revised food"))
+    assert len(tr.validate(folder, root=root).rows) == 3
+    (folder / "baseline/data/labels/food_names_en.csv").write_text("corrupted\n", encoding="utf-8")
     with pytest.raises(ValueError, match="inputs differ"):
         tr.validate(folder, root=root)
 

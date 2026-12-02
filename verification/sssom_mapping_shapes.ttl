@@ -1,0 +1,43 @@
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix semapv: <https://w3id.org/semapv/vocab/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix sssom: <https://w3id.org/sssom/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix : <https://w3id.org/taco-rdf/shapes/sssom#> .
+
+# What verification/connection_types_check.py asks of the mapping set scripts/connection_types.py writes:
+# SSSOM's required slots, as its RDF form has them (each mapping an owl:Axiom), plus a licence, which SSSOM's
+# own validator does not demand, and no SKOS mapping asserted between nodes, so that loading the set next to
+# the data adds no SKOS link to it.
+
+:MappingSet a sh:NodeShape ;
+    sh:targetClass sssom:MappingSet ;
+    sh:property [ sh:path dcterms:license ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path dcterms:title ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path sssom:mappings ; sh:minCount 1 ; sh:class owl:Axiom ] .
+
+:Mapping a sh:NodeShape ;
+    sh:targetObjectsOf sssom:mappings ;
+    sh:property [ sh:path owl:annotatedSource ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+                  sh:pattern "^https://w3id\\.org/taco-rdf/id/nutrient/[a-z0-9_]+$" ] ;
+    sh:property [ sh:path owl:annotatedProperty ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( skos:exactMatch skos:closeMatch skos:broadMatch skos:narrowMatch skos:relatedMatch ) ] ;
+    sh:property [ sh:path owl:annotatedTarget ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+                  sh:pattern "^(http://purl\\.obolibrary\\.org/obo/(CDNO|CHEBI)_[0-9]+|https://data\\.rivm\\.nl/data/nvip/bigfood/nevo/nutrient#.+)$" ] ;
+    sh:property [ sh:path sssom:mapping_justification ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( semapv:ManualMappingCuration semapv:InstanceBasedMatching semapv:MappingReview
+                          semapv:LexicalMatching semapv:LogicalReasoning semapv:CompositeMatching ) ] ;
+    sh:property [ sh:path sssom:subject_label ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path sssom:object_label ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path rdfs:comment ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+:NoAssertedMapping a sh:NodeShape ;
+    sh:targetSubjectsOf skos:exactMatch , skos:closeMatch , skos:broadMatch , skos:narrowMatch , skos:relatedMatch ;
+    sh:property [ sh:path skos:exactMatch ; sh:maxCount 0 ] ;
+    sh:property [ sh:path skos:closeMatch ; sh:maxCount 0 ] ;
+    sh:property [ sh:path skos:broadMatch ; sh:maxCount 0 ] ;
+    sh:property [ sh:path skos:narrowMatch ; sh:maxCount 0 ] ;
+    sh:property [ sh:path skos:relatedMatch ; sh:maxCount 0 ] .

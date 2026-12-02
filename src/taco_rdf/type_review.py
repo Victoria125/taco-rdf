@@ -34,7 +34,15 @@ FILES = (
     "reviewed-types.csv",
     "adjudication-receipt.json",
 )
-AUDITS = {"analysis/data/foodon_types.csv", "analysis/data/foodon_typing_gaps.csv"}
+# Inputs a closed round is checked against in its frozen copy (baseline/), as they may change after the
+# review: the audits are regenerated, and the English names are the project's own draft translation,
+# revised after round 1 (26-28 November 2026) to FoodOn's American usage. The copy keeps the names the
+# reviewers saw.
+AUDITS = {
+    "analysis/data/foodon_types.csv",
+    "analysis/data/foodon_typing_gaps.csv",
+    "data/labels/food_names_en.csv",
+}
 FORMAT = "taco-type-review-application-v1"
 CURIE = re.compile(r"FOODON_[0-9]{8}\Z")
 ORGANISM_ROOTS = {str(OBO.COB_0000022), str(OBO.PO_0000003)}
@@ -46,7 +54,7 @@ def digest(path: Path, *, normalized: bool = True) -> str:
 
 
 def input_path(folder: Path, relative: str, root: Path = ROOT) -> Path:
-    """Frozen pre-review audit inputs, live source inputs for everything else."""
+    """Frozen pre-review inputs (AUDITS), live source inputs for everything else."""
     snapshot = folder / "baseline" / relative
     return snapshot if relative in AUDITS and snapshot.is_file() else root / relative
 
