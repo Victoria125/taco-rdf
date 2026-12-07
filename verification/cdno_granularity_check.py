@@ -9,7 +9,9 @@
    defines as "any" such fatty acid; so CDNO's class is broader than NEVO's quantity.
 4. The verdicts, decided again here from the facts of check 1 with the rules written again, are those in
    analysis/data/cdno_statements.csv; the priority table and the shared codes, counted again with SPARQL on the
-   export and line counts on NEVO, are those in analysis/data/priority_nutrients.csv and the report.
+   export and line counts on NEVO, are those in analysis/data/priority_nutrients.csv and the report. The 12
+   nutrients of NRF9.3 (Drewnowski 2009), written again here from the paper, are recounted from the same values
+   and must match analysis/data/nrf93_nutrients.csv and the report's counts.
 5. Lean 4: build/verification/CdnoGranularity.lean holds each statement's facts and the rule, and the priority
    and shared-code counts; Lean checks each verdict follows the rule, and the counts. Its mutants are rejected.
 6. Mutants: the script's verdicts change when the facts do (an energy class added, the sodium code moved to the
@@ -66,6 +68,14 @@ XREF = "{http://www.geneontology.org/formats/oboInOwl#}hasDbXref"
 OLS_PARENTS = "https://www.ebi.ac.uk/ols4/api/ontologies/chebi/terms/{}/parents"
 VERDICTS = ("confirmed", "partly confirmed", "not confirmed", "a suggestion",
             "confirmed for CDNO's INFOODS codes; the values are typed with the element")
+# NRF9.3, written again from the paper (Drewnowski 2009, J Am Coll Nutr 28(4):421S-426S, abstract and Table 2): the 9
+# nutrients to encourage and the 3 to limit, each with the TACO column and NEVO code of the form compared (vitamin A
+# as RAE, the form both tables give), not taken from scripts/cdno_granularity.py.
+NRF93_AGAIN = (("Protein", True, "protein", "PROT"), ("Fiber", True, "dietary_fiber", "FIBT"),
+               ("Vitamin A", True, "rae", "VITA_RAE"), ("Vitamin C", True, "vitamin_c", "VITC"),
+               ("Vitamin E", True, None, "VITE"), ("Calcium", True, "calcium", "CA"), ("Iron", True, "iron", "FE"),
+               ("Potassium", True, "potassium", "K"), ("Magnesium", True, "magnesium", "MG"),
+               ("Saturated fat", False, "sfa", "FASAT"), ("Sugars (added)", False, None, None), ("Sodium", False, "sodium", "NA"))
 
 
 # 1. CDNO with the XML parser
@@ -208,7 +218,8 @@ def verdicts_again(xml, nevo_codes: Counter, nevo_typed: dict[str, set[str]]) ->
     return out
 
 
-def check_tables(nevo_codes: Counter, nevo_typed: dict[str, set[str]], report: str) -> tuple[list[str], dict]:
+def check_tables(nevo_codes: Counter, nevo_typed: dict[str, set[str]], report: str
+                 ) -> tuple[list[str], dict, list[tuple[bool, bool]], tuple[int, ...] | None]:
     problems = []
     nutrient, classes_of, numbers = by_value(Graph().parse(cg.EXPORT, format="turtle"))
     keyed: dict[str, tuple[set[str], int]] = {}
@@ -244,12 +255,48 @@ def check_tables(nevo_codes: Counter, nevo_typed: dict[str, set[str]], report: s
     if said != (shared["same"], shared["different"], shared["TACO only"], shared["NEVO only"], shared["neither"]):
         problems.append(f"4. the report's shared codes {said}; counted {dict(shared)}")
     print(f"4. priority table: {len(written)} rows as counted again; shared codes {dict(shared)}")
-    return problems, dict(shared)
+    nrf_facts: list[tuple[bool, bool]] = []
+    nrf_written = {}
+    with cg.NRF_CSV.open(encoding="utf-8", newline="") as fh:
+        for r in csv.DictReader(fh):
+            nrf_written[r["nutrient"]] = (r["role"] == "encourage", r["taco_column"], r["nevo_code"], r["classes"] == "same")
+    for name, encourage, key, code in NRF93_AGAIN:
+        nice = {"NA": "nan"}.get(code, code) if code else None
+        t = taco.get(key, ("", 0))[0] if key else ""
+        n = " ".join(sorted(nevo_typed.get(nice, set()))) if nice else ""
+        same = bool(t) and t == n
+        nrf_facts.append((encourage, same))
+        if nrf_written.get(name) != (encourage, key or "", code or "", same):
+            problems.append(f"4. NRF9.3 {name}: written {nrf_written.get(name)}, counted ({encourage}, {key!r}, {code!r}, {same})")
+    if set(nrf_written) != {name for name, *_ in NRF93_AGAIN}:
+        problems.append(f"4. NRF9.3 nutrients written {sorted(nrf_written)}, the paper's {sorted(n for n, *_ in NRF93_AGAIN)}")
+    m = re.search(r"so that a query by class finds both tables' values:\s+(\d+) of (\d+) \((\d+) of (\d+) to encourage, (\d+) of (\d+) to limit\)", report)
+    said = tuple(map(int, m.groups())) if m else None
+    enc = sum(1 for e, s in nrf_facts if e and s)
+    lim = sum(1 for e, s in nrf_facts if not e and s)
+    counted = (enc + lim, len(nrf_facts), enc, sum(1 for e, _ in nrf_facts if e), lim, sum(1 for e, _ in nrf_facts if not e))
+    if said != counted:
+        problems.append(f"4. the report's NRF9.3 counts {said}; counted {counted}")
+    print(f"4. NRF9.3 counted again from the paper's list and the values: {enc + lim} of {len(nrf_facts)} with the same CDNO class "
+          f"({enc} to encourage, {lim} to limit); the report says {said}")
+    return problems, dict(shared), nrf_facts, said
 
 
 # 5. Lean 4
 
-def certificate(statements: list[dict[str, str]], priority: list[dict[str, str]], shared: dict) -> str:
+def certificate(statements: list[dict[str, str]], priority: list[dict[str, str]], shared: dict,
+                nrf_facts: list[tuple[bool, bool]] | None = None, nrf_said: tuple | None = None) -> str:
+    nrf_part = ""
+    if nrf_facts is not None and nrf_said is not None:
+        facts = ", ".join(f"({str(e).lower()}, {str(s).lower()})" for e, s in nrf_facts)
+        nrf_part = f"""
+/-- The 12 nutrients of NRF9.3, counted again from the paper's list and the values: whether each is to be encouraged,
+and whether both tables' values carry the same CDNO class. The counts are the report's. -/
+def nrf : List (Prod Bool Bool) := [{facts}]
+theorem nrf_nutrients : [nrf.length, (nrf.filter (·.1)).length] = [{nrf_said[1]}, {nrf_said[3]}] := by decide
+theorem nrf_same_class : [(nrf.filter (fun p => p.1 && p.2)).length, (nrf.filter (fun p => !p.1 && p.2)).length] =
+    [{nrf_said[2]}, {nrf_said[4]}] := by decide
+"""
     code = {v: i for i, v in enumerate(VERDICTS)}
     rows = ", ".join(f"⟨{s['n']}, {code[s['verdict']]}⟩" for s in statements)
     in_taco = sorted({r["nutrient"] for r in priority if r["taco_column"]})
@@ -277,7 +324,7 @@ theorem priority_nutrients : inTaco.length = {len(names)} := by decide
 theorem taco_has : (inTaco.filter id).length = {len(in_taco)} := by decide
 theorem shared_codes : [{shared.get('same', 0)}, {shared.get('different', 0)}, {shared.get('TACO only', 0)}, {shared.get('NEVO only', 0)}, {shared.get('neither', 0)}].foldl (· + ·) 0 = {sum(shared.values())} := by decide
 theorem priority_rows : {len(priority)} = {sum(classes.values())} := by decide
-
+{nrf_part}
 end CdnoGranularity
 """
 
@@ -286,8 +333,8 @@ def lean(path: Path) -> bool:
     return subprocess.run(["lean", str(path)], cwd=LEAN_DIR, capture_output=True).returncode == 0
 
 
-def check_lean(statements, priority, shared) -> list[str]:
-    state.write_lean(CERTIFICATE, certificate(statements, priority, shared))
+def check_lean(statements, priority, shared, nrf_facts=None, nrf_said=None) -> list[str]:
+    state.write_lean(CERTIFICATE, certificate(statements, priority, shared, nrf_facts, nrf_said))
     if not lean(CERTIFICATE):
         return ["5. Lean rejected the certificate"]
     problems = []
@@ -296,7 +343,9 @@ def check_lean(statements, priority, shared) -> list[str]:
         for i, (name, pattern, repl) in enumerate([
                 ("a statement contradicted", r"⟨1, \d⟩", "⟨1, 2⟩"),
                 ("TACO given a column it lacks", r"(def inTaco : List Bool := \[[^\]]*?)false", r"\1true"),
-                ("a verdict count off by one", r"(\]\.map \(fun v => \(statements\.filter \(·\.verdict == v\)\)\.length\) =\n    \[)(\d+)", lambda m: f"{m[1]}{int(m[2]) + 1}")]):
+                ("a verdict count off by one", r"(\]\.map \(fun v => \(statements\.filter \(·\.verdict == v\)\)\.length\) =\n    \[)(\d+)", lambda m: f"{m[1]}{int(m[2]) + 1}"),
+                *([("an NRF9.3 nutrient given the same class it lacks", r"(def nrf : List \(Prod Bool Bool\) := \[[^\]]*?\(true, )false", r"\1true")]
+                  if nrf_facts is not None else [])]):
             mutant = re.sub(pattern, repl, text, count=1)
             path = Path(tmp) / f"Mutant{i}.lean"
             state.write_lean(path, mutant)
@@ -365,11 +414,11 @@ def main() -> int:
         if again[int(s["n"])] != s["verdict"]:
             problems.append(f"4. statement {s['n']}: written {s['verdict']!r}, decided again {again[int(s['n'])]!r}")
     print(f"4. {len(statements)} verdicts decided again: {sum(again[int(s['n'])] == s['verdict'] for s in statements)} the same")
-    more, shared = check_tables(nevo_codes, nevo_typed, cg.REPORT.read_text(encoding="utf-8"))
+    more, shared, nrf_facts, nrf_said = check_tables(nevo_codes, nevo_typed, cg.REPORT.read_text(encoding="utf-8"))
     problems += more
     with cg.PRIORITY_CSV.open(encoding="utf-8", newline="") as fh:
         priority = list(csv.DictReader(fh))
-    problems += check_lean(statements, priority, shared)
+    problems += check_lean(statements, priority, shared, nrf_facts, nrf_said)
     chebi = cg.chebi_terms({c for pair in cg.ALL_CIS.values() for c in pair} | {cg.ETHANOL})
     problems += check_mutants(classes, chebi, nevo, cg.read_taco())
     for problem in problems:

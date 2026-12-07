@@ -58,6 +58,33 @@ and a NEVO code is written in the script, to be checked.
 | Sugars (added) | — | — | — | — | none | none | in neither table |
 | Sodium | sodium | 523 | NA | 1672 | CDNO_0200599 (dietary sodium) | CDNO_0200599 (dietary sodium) | same |
 
+## The Nutrient Rich Foods index (NRF9.3)
+
+Negar's list is Table 2 of Drewnowski 2009, J Am Coll Nutr 28(4):421S-426S, doi:10.1080/07315724.2009.10718106: the reference daily values. The index that paper recommends, NRF9.3, uses
+12 of them: the percentages of the reference values of 9 nutrients to encourage, capped at 100, minus
+those of 3 to limit, per reference amount. The paper's reference values are the US label's of its time: vitamin A
+as 5000 IU and folate as 400 µg. Neither TACO nor NEVO gives vitamin A in IU; both give retinol activity
+equivalents (RAE), the form the current US label uses, so vitamin A is taken here as RAE. Retinol alone, which has
+the same CDNO class in both tables, is not vitamin A activity.
+
+| NRF9.3 nutrient | Role | Reference amount in the paper | TACO column | NEVO code | Classes |
+| --- | --- | --- | --- | --- | --- |
+| Protein | encourage | 50 g | protein | PROT | same |
+| Fiber | encourage | 25 g | dietary_fiber | FIBT | same |
+| Vitamin A | encourage | 5000 IU | rae | VITA_RAE | neither |
+| Vitamin C | encourage | 60 mg | vitamin_c | VITC | same |
+| Vitamin E | encourage | 30 IU | — | VITE | not in TACO |
+| Calcium | encourage | 1000 mg | calcium | CA | same |
+| Iron | encourage | 18 mg | iron | FE | same |
+| Potassium | encourage | 3500 mg | potassium | K | same |
+| Magnesium | encourage | 400 mg | magnesium | MG | same |
+| Saturated fat | limit | 20 g | sfa | FASAT | same |
+| Sugars (added) | limit | 50 g | — | — | in neither table |
+| Sodium | limit | 2400 mg | sodium | NA | same |
+
+With the same CDNO class in both tables, so that a query by class finds both tables' values:
+9 of 12 (7 of 9 to encourage, 2 of 3 to limit). The others: Vitamin A (neither); Vitamin E (not in TACO); Sugars (added) (in neither table).
+
 ## The codes TACO and NEVO share, for querying by CDNO class
 
 Of the 41 NEVO codes TACO's values are written under, the two tables' values carry the same CDNO class for

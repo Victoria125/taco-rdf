@@ -1,0 +1,13 @@
+nutrient,role,reference_amount,taco_column,nevo_code,classes
+Protein,encourage,50 g,protein,PROT,same
+Fiber,encourage,25 g,dietary_fiber,FIBT,same
+Vitamin A,encourage,5000 IU,rae,VITA_RAE,neither
+Vitamin C,encourage,60 mg,vitamin_c,VITC,same
+Vitamin E,encourage,30 IU,,VITE,not in TACO
+Calcium,encourage,1000 mg,calcium,CA,same
+Iron,encourage,18 mg,iron,FE,same
+Potassium,encourage,3500 mg,potassium,K,same
+Magnesium,encourage,400 mg,magnesium,MG,same
+Saturated fat,limit,20 g,sfa,FASAT,same
+Sugars (added),limit,50 g,,,in neither table
+Sodium,limit,2400 mg,sodium,NA,same

@@ -19,6 +19,14 @@
    the pairs computed again in check 2. The report's marks table and cut-offs must agree, and the Lean certificate
    applies the rules to these facts and must give the script's marks. Words ending in -ed that no state group
    takes are printed, so a reviewer can judge what the rules leave out.
+8. Vivishwan's Gemma 4 run and every source together: the workbook read again with openpyxl (the script uses
+   pandas); each source's pairs taken from checks 1-3 and the workbook; the values of every pair counted again from
+   the files (the script asks Fuseki); per pair, the same flags and counts as build/taco_nevo_links/link_sources.tsv;
+   the report's source table, unlinked foods and Gemma 4 figures counted again; Lean sums the groups' totals from the
+   per-pair facts, and its mutants are rejected.
+9. Vitória Maia's review of the Gemma 4 matches: the decisions read by column position; each match's category
+   computed again from the pairs of checks 1-2 and NEVO read again; the report's table by category and level and its
+   coverage by level counted again; Lean checks the table from the per-match facts, and a mutant is rejected.
 
     $env:PYTHONPATH = "src"; python verification/taco_nevo_links_check.py
     $env:PYTHONPATH = "src"; <env>/python verification/taco_nevo_links_check.py --libraries
@@ -35,6 +43,7 @@ import sys
 import tempfile
 import unicodedata
 import xml.etree.ElementTree as ET
+from collections import Counter
 from pathlib import Path
 
 from taco_rdf.namespaces import FIO, NEVONUT, OM
@@ -162,24 +171,127 @@ def state_bits(text: str) -> int:
     return sum(bit for name, bit in STATE_BIT if found & groups[name])
 
 
+def groups_again() -> dict[int, str]:
+    """Each TACO food's group, from round 1's reviewed-types.csv read by column position (food number first, group fourth)."""
+    rows = by_position(ROOT / "data" / "alignment" / "review" / "round-1" / "reviewed-types.csv")
+    assert rows[0][0] == "food_number" and rows[0][3] == "group", rows[0][:4]
+    return {int(r[0]): r[3] for r in rows[1:]}
+
+
+def one_state(bits: int) -> int:
+    """One state bit by precedence, written again: cooked (2) over dried (4) over raw (1)."""
+    return 2 if bits & 2 else 4 if bits & 4 else 1 if bits & 1 else 0
+
+
+def taco_bits(name: str, group: str) -> int:
+    """A TACO name's state bit, written again: TACO's raw for legumes and salted fish is the dry product as bought."""
+    bit = one_state(state_bits(name))
+    plain = "".join(ch for ch in unicodedata.normalize("NFD", name.lower()) if not unicodedata.combining(ch))
+    salted = "salted" in re.split(r"[^a-z]+", plain)
+    if bit == 1 and (group == "Leguminosas e derivados" or (group == "Pescados e frutos do mar" and salted)):
+        return 4
+    return bit
+
+
 def marks_again(again: set[tuple[str, int, str]], taco: dict[int, str], nevo: dict[str, str], taco_names: dict[int, str],
-                nevo_names: dict[str, str], label: dict[str, str], parents: dict[str, set[str]]) -> dict[tuple[str, int, str], tuple]:
+                nevo_names: dict[str, str], label: dict[str, str], parents: dict[str, set[str]],
+                taco_group: dict[int, str] | None = None) -> dict[tuple[str, int, str], tuple]:
     """(relation, TACO food, NEVO item) -> (more general class, its direct FOODON subclasses, [A, B, C], bits), the
     subclasses counted from the release read with xml.etree, the side taken from the relation computed again."""
     children: dict[str, int] = {}
     for ps in parents.values():
         for p in ps:
             children[p] = children.get(p, 0) + 1
+    group = taco_group or {}
     out = {}
     for r, t, item in again:
-        g_name, g_class = (taco_names[t], taco[t]) if r == "NEVO more specific" else (nevo_names[item], nevo[item])
-        bits = (state_bits(g_name), state_bits(label.get(g_class, "")), state_bits(taco_names[t]), state_bits(nevo_names[item]))
+        tb, nb = taco_bits(taco_names[t], group.get(t, "")), one_state(state_bits(nevo_names[item]))
+        g_bits, g_class = (tb, taco[t]) if r == "NEVO more specific" else (nb, nevo[item])
+        bits = (g_bits, state_bits(label.get(g_class, "")), tb, nb)
         n = children.get(g_class, 0)
         out[(r, t, item)] = (g_class, n, [bits[0] != 0 and bits[1] == 0, bits[2] != 0 and bits[3] != 0 and bits[2] & bits[3] == 0, n >= tl.BROAD], bits)
     return out
 
 
 VALUE_IRI = re.compile(r"(?:nevonut:([A-Za-z0-9_.\-]+)|<" + re.escape(str(NEVONUT)) + r"([^>]+)>)")
+
+
+def values_again() -> tuple[dict[int, set[str]], dict[str, set[str]], dict[str, tuple[str, list[str]]], dict[str, tuple[str, set[str], bool]]]:
+    """Read from the files: TACO's export with rdflib (CDNO classes with a number, by food and by NEVO code), NEVO's
+    graphs block by block (each item's FoodOn class and value ids; each value's code, CDNO classes and whether it has a
+    number)."""
+    from rdflib import Graph, URIRef
+    from rdflib.namespace import RDF
+
+    fio, om = str(FIO), str(OM)
+    g = Graph().parse(ROOT / "build" / "taco_nice_food.ttl")
+    taco_vals: dict[int, set[str]] = {}
+    taco_codes: dict[str, set[str]] = {}
+    for f in g.subjects(RDF.type, URIRef(fio + "FoodItem")):
+        n = int(str(f).rstrip("/").rsplit("/", 1)[-1])
+        for v in g.objects(f, URIRef(fio + "hasNutritionalValue")):
+            if (v, URIRef(om + "hasValue"), None) not in g:
+                continue
+            code = str(g.value(v, URIRef(fio + "hasNutrient"))).rsplit("#", 1)[-1]
+            for c in g.objects(v, RDF.type):
+                if "/CDNO_" in str(c):
+                    taco_vals.setdefault(n, set()).add(str(c).rsplit("/", 1)[-1])
+                    taco_codes.setdefault(code, set()).add(str(c).rsplit("/", 1)[-1])
+    items: dict[str, tuple[str, list[str]]] = {}
+    values: dict[str, tuple[str, set[str], bool]] = {}
+    for path in tl.lm.NEVO_GRAPHS:
+        prefix = "nevocode21" if "nevo21" in path.name else "nevocode23"
+        block: list[str] = []
+        with path.open(encoding="utf-8") as fh:
+            for line in [*fh, "\n"]:
+                if line.strip():
+                    block.append(line)
+                    continue
+                if not block:
+                    continue
+                text, block = "".join(block), []
+                head = text.split(None, 1)[0]
+                if "fio:FoodItem" in text and head.startswith(prefix + ":"):
+                    cls = re.findall(r"FOODON_\d{8}", text)
+                    items[head] = (cls[0] if cls else "", [a or b for a, b in VALUE_IRI.findall(text.split("fio:hasNutritionalValue", 1)[-1])])
+                elif "fio:NutritionalValue" in text:
+                    m = VALUE_IRI.match(head)
+                    code = VALUE_IRI.search(text.split("fio:hasNutrient", 1)[1])
+                    if m and code:
+                        values[m[1] or m[2]] = (code[1] or code[2], set(re.findall(r"CDNO_\d+", text)), "om:hasValue" in text)
+    return taco_vals, taco_codes, items, values
+
+
+def gemma_again(path: Path) -> tuple[dict[int, tuple[str, str]], dict[int, list[str]]]:
+    """Vivishwan's workbook read with openpyxl, by column header (the script reads it with pandas): each TACO food's
+    outcome and chosen NEVO item, and its ten candidates in rank order, as this project's prefixed items."""
+    import openpyxl
+
+    def item(candidate: str) -> str:
+        year, code = candidate.split(":", 1)
+        return f"nevocode{year[-2:]}:{code}"
+
+    wb = openpyxl.load_workbook(path, read_only=True)
+    rows = wb["Final_Matches"].iter_rows(values_only=True)
+    head = list(next(rows))
+    outcome: dict[int, tuple[str, str]] = {}
+    for r in rows:
+        if r[head.index("taco_id")] is not None:
+            chosen = r[head.index("selected_candidate_id")]
+            outcome[int(r[head.index("taco_id")])] = (r[head.index("outcome")], item(chosen) if chosen else "")
+    rows = wb["Top10_Candidates"].iter_rows(values_only=True)
+    head = list(next(rows))
+    ranked: dict[int, list[tuple[int, str]]] = {}
+    for r in rows:
+        if r[head.index("taco_id")] is not None:
+            ranked.setdefault(int(r[head.index("taco_id")]), []).append((int(r[head.index("rank")]), item(r[head.index("candidate_id")])))
+    wb.close()
+    return outcome, {t: [it for _, it in sorted(v)] for t, v in ranked.items()}
+
+
+# Report groups, written again: the sources a pair must have one of (bits: 1 same class, 2 hierarchy, 4 names, 8 Gemma 4).
+LINK_GROUPS = (("same FoodOn class", 1), ("names (kept mutual pairs)", 4), ("Gemma 4", 8), ("all but the hierarchy", 13),
+               ("FoodOn hierarchy (one step)", 2), ("all four", 15))
 
 
 def comparable_again(taco_types_: dict[int, str]) -> dict[tuple[int, str], tuple[set[str], set[tuple[str, str]], bool]]:
@@ -258,9 +370,48 @@ def lean(path: Path) -> bool:
 
 
 def certificate(foods: list[tuple[int, int]], pairs: list[tuple[int, bool]], f: dict, values: list[tuple[int, int]] | None = None,
-                totals: tuple[int, int, int] | None = None, marks: list[tuple] | None = None) -> str:
+                totals: tuple[int, int, int] | None = None, marks: list[tuple] | None = None, links: tuple | None = None,
+                review: tuple | None = None) -> str:
     """values: the script's per-pair counts; totals: (pairs, now, with fixes) counted again from the files; marks: per
-    pair one step apart, the state bits and subclass count computed again, then the script's marks A, B, C."""
+    pair one step apart, the state bits and subclass count computed again, then the script's marks A, B, C; links:
+    every pair any source links (sources as bits, values counted again) and the report's totals per group."""
+    links_theorems = ""
+    if links is not None:
+        lf, lt = links
+        ll = ",\n  ".join(f"⟨{m}, {a}, {b}, {str(c).lower()}⟩" for m, a, b, c in lf)
+        masks = [m for _, m in LINK_GROUPS]
+        expected = [[t[0], t[2], t[3], t[4]] for t in lt]
+        links_theorems = f"""
+/-- Every pair any source links, counted again from the files: its sources (bits: 1 same FoodOn class, 2 hierarchy,
+4 names, 8 Gemma 4), the comparable values now without the false carbohydrate comparison, with NEVO's four fixes,
+and whether it has that false comparison. The totals are the report's. -/
+structure Link where
+  src : Nat
+  now : Nat
+  fixed : Nat
+  falseCho : Bool
+
+def links : List Link := [
+  {ll}]
+
+def linkGroup (m : Nat) : List Link := links.filter (fun l => (l.src &&& m) != 0)
+
+/-- Per group of sources, in the report's order: pairs, comparable values now, with the fixes, false comparisons. -/
+theorem link_groups : ({masks} : List Nat).map (fun m => [(linkGroup m).length, ((linkGroup m).map (·.now)).foldl (· + ·) 0,
+    ((linkGroup m).map (·.fixed)).foldl (· + ·) 0, ((linkGroup m).filter (·.falseCho)).length]) = {expected} := by decide +kernel
+"""
+    review_theorems = ""
+    if review is not None:
+        rf, rt = review
+        rl = ", ".join(f"({c}, {lv})" for c, lv in rf)
+        review_theorems = f"""
+/-- Vitória Maia's review of Gemma 4's matches, read again: each match's category (0 same FoodOn class, 1 one step
+apart, 2 NEVO food without a class, 3 different class, computed again) and level (0 exact, 1 generic, 2 not). The
+table is the report's: per category, the exact, generic and rejected matches. -/
+def review : List (Prod Nat Nat) := [{rl}]
+theorem review_table : (List.range 4).map (fun c => (List.range 3).map (fun l => (review.filter (fun p => p.1 == c && p.2 == l)).length)) =
+    {rt} := by decide +kernel
+"""
     marks_theorems = ""
     if marks is not None and "marks" in f:
         ml = ",\n  ".join(f"⟨{g}, {gc}, {t}, {n}, {ch}, {str(a).lower()}, {str(b).lower()}, {str(c).lower()}⟩" for g, gc, t, n, ch, a, b, c in marks)
@@ -333,7 +484,7 @@ theorem near_foods : (foods.filter (0 < ·.near)).length = {f['hierarchy_foods']
 theorem new_by_near : (foods.filter (fun x => x.same == 0 && 0 < x.near)).length = {f['hierarchy_new_foods']} := by decide +kernel
 theorem linked_foods : (foods.filter (fun x => 0 < x.same || 0 < x.near)).length = {f['linked_foods']} := by decide +kernel
 theorem by_status : (List.range 4).map (fun s => [(pairs.filter (·.status == s)).length, (pairs.filter (fun p => p.status == s && p.kept)).length]) = {by} := by decide +kernel
-{values_theorems}{marks_theorems}
+{values_theorems}{marks_theorems}{links_theorems}{review_theorems}
 end TacoNevoLinks
 """
 
@@ -436,7 +587,7 @@ def main() -> int:
         nevo_names = nevo_names_again()
         if nevo_names != {i.item: i.name_en for i in tl.lm.read_nevo()}:
             problems.append("7. NEVO's English names read again differ from the script's")
-        again_marks = marks_again(again, taco, nevo, taco_names, nevo_names, label, parents)
+        again_marks = marks_again(again, taco, nevo, taco_names, nevo_names, label, parents, groups_again())
         script_marks = {(r, t, it): (g, n, m) for r, t, it, g, n, m in tl.read_marks()}
         differ = sorted(k for k in set(again_marks) | set(script_marks) if k not in again_marks or k not in script_marks or again_marks[k][:3] != script_marks[k])
         if differ:
@@ -465,11 +616,108 @@ def main() -> int:
               f"C at {tl.BROAD_SENSITIVITY} subclasses: {broad_at}; the report agrees: {not any(p.startswith('7.') for p in problems)}")
         print(f"   words ending in -ed that no state group takes, for a reviewer to judge: {', '.join(f'{w} {n}' for w, n in sorted(left.items()))}")
         mark_facts = [(*again_marks[k][3], again_marks[k][1], *script_marks[k][2]) for k in sorted(again_marks) if k in script_marks]
+    link_cert = None
+    review_cert = None
+    if (tl.OUT / "link_sources.tsv").exists() and (tl.OUT / "gemma_matches.tsv").exists():
+        outcome, ranked = gemma_again(tl.GEMMA_WORKBOOK)
+        if outcome != {t: (o, it) for t, o, it in tl.read_gemma()} or ranked != tl.read_gemma_top10():
+            problems.append("8. Vivishwan's workbook read again with openpyxl differs from the script's gemma files")
+        by_bit = {1: set(same), 2: {(t, i) for _, t, i in again}, 4: {(n, i) for n, i, _, _, k in pairs if k},
+                  8: {(t, it) for t, (o, it) in outcome.items() if o == "MATCH"}}
+        union = set().union(*by_bit.values())
+        taco_vals, taco_codes, items, values = values_again()
+        fixes = {code: taco_codes.get(code, set()) for code in tl.FIXED_CODES}
+        script_rows = {(t, it): (flags, now, fx, fc) for t, it, flags, now, fx, fc in tl.read_sources()}
+        link_facts, differ = [], []
+        for t, it in sorted(union):
+            vals = [values[v] for v in items.get(it, ("", []))[1] if v in values and values[v][2]]
+            plain = {(code, c) for code, cs, _ in vals for c in (cs or {""})}
+            now = classes_both(taco_vals.get(t, set()), plain, None)
+            fixed = classes_both(taco_vals.get(t, set()), plain, fixes)
+            false_cho = "CDNO_0200005" in now and ("CHO", "CDNO_0200005") in plain
+            mask = sum(b for b, s in by_bit.items() if (t, it) in s)
+            if script_rows.get((t, it)) != ([bool(mask & b) for b in (1, 2, 4, 8)], len(now), len(fixed), false_cho):
+                differ.append((t, it))
+            link_facts.append((mask, len(now) - false_cho, len(fixed), false_cho, t))
+        if set(script_rows) != union or differ:
+            problems.append(f"8. link sources: {len(union)} pairs again, the script {len(script_rows)}; per-pair differences {len(differ)}, first {differ[:3]}")
+        counted = {}
+        for name, m in LINK_GROUPS:
+            sel = [x for x in link_facts if x[0] & m]
+            counted[name] = [len(sel), len({x[4] for x in sel}), sum(x[1] for x in sel), sum(x[2] for x in sel), sum(x[3] for x in sel)]
+        said = {name: [int(a), int(b), int(c), int(d), int(e)] for name, a, b, c, d, e in re.findall(
+            r"^\| (same FoodOn class|names \(kept mutual pairs\)|Gemma 4|all but the hierarchy|FoodOn hierarchy \(one step\)|all four) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|$", report, re.M)}
+        if said != counted:
+            problems.append(f"8. the report's source table {said} differs from the count again {counted}")
+        un = re.search(r"(\d+) of TACO's (\d+) foods have no NEVO counterpart", report)
+        if not un or (int(un[1]), int(un[2])) != (len(taco) - counted["all four"][1], len(taco)):
+            problems.append(f"8. the report's unlinked foods {un.groups() if un else None}; counted {len(taco) - counted['all four'][1]}")
+        same_by: dict[int, set[str]] = {}
+        for n, i in same:
+            same_by.setdefault(n, set()).add(i)
+        chosen = {t: it for t, (o, it) in outcome.items() if o == "MATCH"}
+        kinds = Counter("same" if it in same_by.get(t, set()) else "step" if (t, it) in by_bit[2] else "untyped" if not nevo.get(it) else "different"
+                        for t, it in chosen.items())
+        oc = Counter(o for o, _ in outcome.values())
+        ref = [len(same_by), sum(1 for t in same_by if same_by[t] & set(ranked.get(t, []))), sum(1 for t in same_by if t in chosen),
+               sum(1 for t in same_by if chosen.get(t) in same_by[t]), sum(1 for t in same_by if t in chosen and chosen[t] not in same_by[t]),
+               sum(1 for t in same_by if t not in chosen)]
+        want = [oc["MATCH"], oc["NO_MATCH"], oc["UNCERTAIN"], *ref, oc["MATCH"], kinds["same"], kinds["step"], kinds["different"], kinds["untyped"]]
+        m = re.search(r"Of the \d+ foods: (\d+) MATCH, (\d+) NO_MATCH, (\d+) UNCERTAIN[\s\S]*?Of the (\d+) TACO foods with a NEVO food of the same class, (\d+) had one among\s+"
+                      r"their ten candidates; Gemma 4 matched (\d+) of them, (\d+) to a NEVO food of the same class and\s+(\d+) to another, and abstained for (\d+)\. "
+                      r"Of its (\d+) matches, (\d+) are to a NEVO food of the same class,\s+(\d+) one step apart, (\d+) of a class[\s\S]*?and (\d+) to a NEVO food without a class", report)
+        if not m or [int(x) for x in m.groups()] != want:
+            problems.append(f"8. the report's Gemma 4 figures {m.groups() if m else None}; counted {want}")
+        print(f"8. Gemma 4 and every source, counted again (workbook with openpyxl, sources from checks 1-3, values from the files): "
+              f"{len(union)} pairs, per-pair differences from the script {len(differ)}; groups {counted}; Gemma outcomes {dict(oc)}; "
+              f"against the same-class foods {ref}; its matches {dict(kinds)}; the report agrees: {not any(p.startswith('8.') for p in problems)}")
+        link_cert = ([x[:4] for x in link_facts], [said.get(name, counted[name]) for name, _ in LINK_GROUPS])
+        if tl.GEMMA_REVIEW.exists() and tl.RELATED_REVIEW.exists():
+            rows_r = by_position(tl.GEMMA_REVIEW)
+            hr = rows_r[0]
+            cats = ("same FoodOn class", "FoodOn classes one step apart", "NEVO food without a FoodOn class", "different FoodOn class")
+            levels = ("exact", "generic", "none")
+            review_facts, wrong_cat = [], []
+            for r in rows_r[1:]:
+                t = int(r[hr.index("taco_id")])
+                year, code = r[hr.index("selected_candidate_id")].split(":", 1)
+                it = f"nevocode{year[-2:]}:{code}"
+                cat = 0 if (t, it) in by_bit[1] else 1 if (t, it) in by_bit[2] else 2 if not nevo.get(it) else 3
+                if cats[cat] != r[hr.index("category")]:
+                    wrong_cat.append(t)
+                review_facts.append((cat, levels.index(r[hr.index("level")])))
+            if len(review_facts) != len(chosen) or wrong_cat:
+                problems.append(f"9. review: {len(review_facts)} decisions for {len(chosen)} matches; categories computed again differ for {len(wrong_cat)}, first {wrong_cat[:3]}")
+            rows_p = by_position(tl.RELATED_REVIEW)
+            hp = rows_p[0]
+            related_same = {int(r[hp.index("taco_id")]) for r in rows_p[1:] if r[hp.index("same_food")] == "YES"}
+            exact = {int(r[hr.index("taco_id")]) for r in rows_r[1:] if r[hr.index("level")] == "exact"} | related_same
+            generic = {int(r[hr.index("taco_id")]) for r in rows_r[1:] if r[hr.index("level")] == "generic"} - exact
+            acc_f = exact | generic
+            same_f = {n for n, _ in by_bit[1]}
+            names_f = {n for n, _ in by_bit[4]}
+            fam_f = {t for t, _ in by_bit[2]}
+            cov = [len(exact), len(acc_f), len(acc_f | same_f), len(acc_f | same_f | names_f), len(acc_f | same_f | names_f | fam_f)]
+            table = [[sum(1 for c, lv in review_facts if c == k and lv == j) for j in range(3)] for k in range(4)]
+            said_t = {name: [int(a), int(b), int(c), int(d)] for name, a, b, c, d in re.findall(
+                r"^\| (same FoodOn class|FoodOn classes one step apart|NEVO food without a FoodOn class|different FoodOn class) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| [\d.]+% \|$", report, re.M)}
+            want_t = {cats[k]: [sum(table[k]), *table[k]] for k in range(4)}
+            said_c = [int(n) for n in re.findall(r"^\| (?:exact \(reviewed\)|exact or generic \(reviewed\)|and the same FoodOn class, not reviewed food to food|"
+                                                 r"and kept name pairs, not reviewed|and the same FoodOn family \(related, not equivalent\)) \| (\d+) \| [\d.]+% \|$", report, re.M)]
+            if said_t != want_t or said_c != cov:
+                problems.append(f"9. the report's review table {said_t} or coverage {said_c} differs from the count again {want_t} {cov}")
+            print(f"9. review counted again (decisions read by position, categories computed again from checks 1-2): by category and level {want_t}; "
+                  f"coverage {cov}; the report agrees: {not any(p.startswith('9.') for p in problems)}")
+            review_cert = (review_facts, [said_t.get(cats[k], want_t[cats[k]])[1:] for k in range(4)])
     facts = [(count_same[n], near[n]) for n in sorted(taco)]
     pair_facts = [(tl.STATUSES.index(st), k) for _, _, _, st, k in pairs]
     value_facts = [(now, after) for _, _, now, after, _, _ in tl.read_comparable()] if (tl.OUT / "comparable_values.tsv").exists() else None
     totals = (COMPARABLE_TOTALS[0], COMPARABLE_TOTALS[1], COMPARABLE_TOTALS[2]) if COMPARABLE_TOTALS else None
-    text = certificate(facts, pair_facts, f, value_facts, totals, mark_facts)
+
+    def cert(facts_=facts, pairs_=pair_facts, values_=value_facts, marks_=mark_facts, links_=link_cert, review_=review_cert) -> str:
+        return certificate(facts_, pairs_, f, values_, totals, marks_, links_, review_)
+
+    text = cert()
     mc.write_lean(CERTIFICATE, text)
     if not lean(CERTIFICATE):
         problems.append("5. Lean rejected the certificate")
@@ -485,14 +733,24 @@ def main() -> int:
             m0 = mark_facts[0]
             b_flipped = [(*m0[:6], not m0[6], m0[7]), *mark_facts[1:]]
             across = [(*m0[:4], 0 if m0[4] >= tl.BROAD else tl.BROAD, *m0[5:]), *mark_facts[1:]]
-            mark_mutants = [("a mark B flipped", certificate(facts, pair_facts, f, value_facts, totals, b_flipped)),
-                            ("a class's subclasses moved across the cut-off", certificate(facts, pair_facts, f, value_facts, totals, across))]
+            mark_mutants = [("a mark B flipped", cert(marks_=b_flipped)),
+                            ("a class's subclasses moved across the cut-off", cert(marks_=across))]
+        link_mutants = []
+        if link_cert:
+            lf, lt = link_cert
+            g = next(k for k, x in enumerate(lf) if x[0] & 8)
+            link_mutants = [("a link's comparable value with the fixes added", cert(links_=([(lf[0][0], lf[0][1], lf[0][2] + 1, lf[0][3]), *lf[1:]], lt))),
+                            ("a Gemma 4 match taken away", cert(links_=([*lf[:g], (lf[g][0] - 8, *lf[g][1:]), *lf[g + 1:]], lt)))]
+        if review_cert:
+            rf, rt = review_cert
+            link_mutants.append(("a rejected match read as accepted", cert(review_=([*[(c, 0 if lv == 2 else lv) for c, lv in rf[:1]], *rf[1:]]
+                                                                                    if rf[0][1] == 2 else [(rf[0][0], 2), *rf[1:]], rt))))
         with tempfile.TemporaryDirectory() as tmp:
             value_mutant = [(value_facts[0][0], value_facts[0][1] + 1), *value_facts[1:]] if value_facts else None
-            for i, (name, mutant) in enumerate([("a food linked by hierarchy only read as sharing a class", certificate(moved, pair_facts, f, value_facts, totals, mark_facts)),
-                                                ("a kept flag flipped", certificate(facts, flipped, f, value_facts, totals, mark_facts)),
-                                                *([("a comparable value added", certificate(facts, pair_facts, f, value_mutant, totals, mark_facts))] if value_mutant and totals else []),
-                                                *mark_mutants]):
+            for i, (name, mutant) in enumerate([("a food linked by hierarchy only read as sharing a class", cert(facts_=moved)),
+                                                ("a kept flag flipped", cert(pairs_=flipped)),
+                                                *([("a comparable value added", cert(values_=value_mutant))] if value_mutant and totals else []),
+                                                *mark_mutants, *link_mutants]):
                 path = Path(tmp) / f"Links{i}.lean"
                 mc.write_lean(path, mutant)
                 if lean(path):

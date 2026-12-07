@@ -25,13 +25,15 @@ marked for whoever reviews it, by rules written in the script:
 | Mark | Rule | Pairs |
 | --- | --- | --- |
 | A: the more general class names no preparation | that food's name states a state (raw, cooked or dried), its class does not: a case to review that food's class | 120 |
-| B: different preparations | both names state a state, and no state in common (raw against boiled, dried against canned...) | 76 |
+| B: different preparations | both names state a state, and they differ (raw against boiled, dried against canned...); a name that states cooking is cooked, whatever else it states | 78 |
 | C: broad more general class | the more general class has 10 or more direct FoodOn subclasses | 232 |
 | none of the three | the rules see no difference; only a person can say whether the two are the same food | 166 |
 
 The state words were chosen from the words these pairs' names actually use: NEVO's "unprepared" is read as raw
 and its "prepared" as cooked (a raw dish such as steak tartare is the exception a reviewer will see), canned and
 blanched as cooked, and "fresh" not at all, as in these names it is either redundant with raw or on a cooked food.
+TACO's "raw" for legumes and salted fish is the dry product as bought (TACO's raw lentil is NEVO's dried lentil),
+so for those foods raw counts as dried too.
 The cut-off for C is a choice. At 5, 10 and 20 subclasses it would mark
 352, 232 and 111 pairs. In these pairs the more general
 classes' counts jump from 8 to 10 subclasses, so any cut-off from 9 to 10 marks the same pairs.
@@ -79,3 +81,62 @@ The kept pairs with different classes are cases for a person to look at: one of 
 another class, or the two may be different foods with similar names. The kept pairs whose NEVO food has no
 class give TACO's reviewed class as a candidate for it. Both lists are in `build/taco_nevo_links/name_cases.csv`.
 They are suggestions, not links: nothing is added to the graph.
+
+## Every source together, with Vivishwan Dubey's Gemma 4 run
+
+Vivishwan Dubey matched TACO's foods to NEVO's on WUR's Anunna cluster (workbook SHA256 `e31ae509cf7fe0b0…`,
+kept in `build/` as it names NEVO's foods). `google/embeddinggemma-300m` retrieves each TACO food's ten most similar NEVO
+items, by English and by bilingual names, and `google/gemma-4-31B-it` picks one or abstains, given the names and
+TACO's food group only, with no FoodOn class and no nutrient. Of the 597 foods: 287 MATCH, 297 NO_MATCH, 13 UNCERTAIN. No person has reviewed the matches yet.
+
+As the run saw no FoodOn class, the pairs of the same class are an independent reference, though a coarser one
+than a food-to-food match. Of the 135 TACO foods with a NEVO food of the same class, 126 had one among
+their ten candidates; Gemma 4 matched 112 of them, 95 to a NEVO food of the same class and
+17 to another, and abstained for 23. Of its 287 matches, 95 are to a NEVO food of the same class,
+35 one step apart, 140 of a class neither the same nor one step apart (cases for review: the two
+tables may type one food differently) and 17 to a NEVO food without a class (TACO's reviewed class is a
+candidate for it).
+
+| Source | Pairs | TACO foods | Comparable values now | With NEVO's four fixes | Pairs with the false carbohydrate comparison |
+| --- | --- | --- | --- | --- | --- |
+| same FoodOn class | 183 | 135 | 3591 | 4062 | 175 |
+| names (kept mutual pairs) | 101 | 101 | 1795 | 2061 | 97 |
+| Gemma 4 | 287 | 287 | 5380 | 6114 | 278 |
+| all but the hierarchy | 391 | 315 | 7519 | 8521 | 378 |
+| FoodOn hierarchy (one step) | 474 | 180 | 8582 | 9791 | 469 |
+| all four | 824 | 369 | 15423 | 17539 | 806 |
+
+Comparable values now leave out the comparison of NEVO's available carbohydrate with TACO's total
+carbohydrate, which share one CDNO class. Pairs one step apart are related foods rather than equal ones, so for
+comparing values the group without them is the one to use. 228 of TACO's 597 foods have no NEVO counterpart
+from any source.
+
+## Vitória Maia's review of the Gemma 4 matches (7 December 2026)
+
+Each of the 287 matches was judged: the same food (exact), the same food that NEVO describes at a more general
+level (generic: an average of cuts or varieties, such as lean beef for a named cut), or not (a different
+species, cut, composition or preparation). The decisions name NEVO's items, so they stay in `build/`.
+
+| Gemma 4's match | Matches | Exact | Generic | Not | Accepted |
+| --- | --- | --- | --- | --- | --- |
+| same FoodOn class | 95 | 88 | 4 | 3 | 96.8% |
+| FoodOn classes one step apart | 35 | 33 | 2 | 0 | 100.0% |
+| NEVO food without a FoodOn class | 17 | 15 | 0 | 2 | 88.2% |
+| different FoodOn class | 140 | 76 | 41 | 23 | 83.6% |
+| all | 287 | 212 | 47 | 28 | 90.2% |
+
+Where Gemma 4 and the FoodOn classes agree (the same class or one step apart), nearly every match is accepted;
+where they disagree, fewer are: agreement between the model and the expert-reviewed classes is a sign of when
+the model can be trusted. Of the 17 TACO foods linked to NEVO only through FoodOn's hierarchy with no warning mark,
+4 were judged the same food as a NEVO item.
+
+| TACO's foods with a NEVO counterpart | Foods | Share |
+| --- | --- | --- |
+| exact (reviewed) | 216 | 36.2% |
+| exact or generic (reviewed) | 263 | 44.1% |
+| and the same FoodOn class, not reviewed food to food | 292 | 48.9% |
+| and kept name pairs, not reviewed | 299 | 50.1% |
+| and the same FoodOn family (related, not equivalent) | 354 | 59.3% |
+
+Equivalent foods are the exact and the generic ones; foods of the same FoodOn family are related, for queries by
+kind of food, not for comparing values.

@@ -32,6 +32,7 @@ import json
 import re
 import sys
 import unicodedata
+from pathlib import Path
 
 from taco_rdf import sparql
 from taco_rdf.namespaces import (
@@ -136,6 +137,11 @@ RAW = {"raw", "unprepared"}
 HEAT = {"cooked", "boiled", "steamed", "stewed", "sauteed", "fried", "roasted", "grilled", "baked", "toasted", "braised",
         "poached", "microwaved", "precooked", "broiled", "barbecued", "prepared", "canned", "tinned", "blanched"}
 DRIED = {"dried"}
+# TACO's "cru" (raw) for legumes and for salted fish is the dry product as bought, which NEVO calls dried (TACO's raw
+# lentil is NEVO's dried lentil); so for those TACO foods raw also counts as dried (found 2026-12-07, when Gemma 4
+# matched four such pairs that the rule had marked as different states).
+DRY_AS_BOUGHT_GROUP = "Leguminosas e derivados"
+SALTED_FISH_GROUP = "Pescados e frutos do mar"
 BROAD = 10  # a more general class with this many direct FoodOn subclasses or more is marked broad
 BROAD_SENSITIVITY = (5, 10, 20)  # the report shows how many pairs mark C would hold at other cut-offs
 MARKS = ("A: the more general class names no preparation", "B: different preparations", "C: broad more general class")
@@ -152,6 +158,26 @@ def states(text: str) -> set[str]:
     return ({"raw"} if w & RAW else set()) | ({"heat-treated"} if w & HEAT else set()) | ({"dried"} if w & DRIED else set())
 
 
+def taco_groups() -> dict[int, str]:
+    """Each TACO food's group, as round 1 of the review lists it."""
+    with (lm.ROUND / "reviewed-types.csv").open(encoding="utf-8", newline="") as fh:
+        return {int(r["food_number"]): r["group"] for r in csv.DictReader(fh)}
+
+
+def state(found: set[str]) -> str:
+    """One state per name, by precedence: a name that states cooking is cooked, whatever else it states (a dried fish
+    that is soaked and boiled is cooked); else dried; else raw; else none."""
+    return next((s for s in ("heat-treated", "dried", "raw") if s in found), "")
+
+
+def taco_state(name: str, group: str) -> str:
+    """A TACO name's state: raw is the dry product as bought for legumes and salted fish."""
+    s = state(states(name))
+    if s == "raw" and (group == DRY_AS_BOUGHT_GROUP or (group == SALTED_FISH_GROUP and "salted" in words(name))):
+        return "dried"
+    return s
+
+
 def subclass_counts(classes: set[str]) -> dict[str, int]:
     """Direct FOODON subclasses of each class, asked of Fuseki's taco_nevo dataset (the pinned FoodOn release)."""
     values = " ".join(f"<{OBO}{c}>" for c in sorted(classes))
@@ -161,18 +187,19 @@ def subclass_counts(classes: set[str]) -> dict[str, int]:
     return {r["p"].rsplit("/", 1)[-1]: int(r["n"]) for r in rows}
 
 
-def marks(relation: str, taco_name: str, taco_class: str, nevo_name: str, nevo_class: str, label: dict[str, str], children: dict[str, int]) -> list[bool]:
-    general_name, general_class = (taco_name, taco_class) if relation == "NEVO more specific" else (nevo_name, nevo_class)
-    a = bool(states(general_name)) and not states(label.get(general_class, ""))
-    st, sn = states(taco_name), states(nevo_name)
-    b = bool(st) and bool(sn) and st.isdisjoint(sn)
+def marks(relation: str, taco_name: str, taco_class: str, nevo_name: str, nevo_class: str, label: dict[str, str], children: dict[str, int],
+          taco_group: str = "") -> list[bool]:
+    st, sn = taco_state(taco_name, taco_group), state(states(nevo_name))
+    general_state, general_class = (st, taco_class) if relation == "NEVO more specific" else (sn, nevo_class)
+    a = bool(general_state) and not states(label.get(general_class, ""))
+    b = bool(st) and bool(sn) and st != sn
     c = children.get(general_class, 0) >= BROAD
     return [a, b, c]
 
 
 def classify() -> None:
     """Mark each pair one step apart (A, B, C above) and write it, with the marks, for a person to review."""
-    tnames, label = taco_names(), labels()
+    tnames, label, groups = taco_names(), labels(), taco_groups()
     nevo = {i.item: i for i in lm.read_nevo()}
     h = read_hierarchy()
     general = {(tc if r == "NEVO more specific" else nc) for r, _, tc, _, nc in h}
@@ -180,7 +207,7 @@ def classify() -> None:
     rows = []
     for r, t, tc, it, nc in h:
         g = tc if r == "NEVO more specific" else nc
-        rows.append((r, t, tc, it, nc, g, children.get(g, 0), marks(r, tnames[t], tc, nevo[it].name_en, nc, label, children)))
+        rows.append((r, t, tc, it, nc, g, children.get(g, 0), marks(r, tnames[t], tc, nevo[it].name_en, nc, label, children, groups.get(t, ""))))
     with (OUT / "hierarchy_marks.tsv").open("w", encoding="utf-8", newline="") as fh:  # codes only
         w = csv.writer(fh, delimiter="\t", lineterminator="\n")
         w.writerow(["relation", "taco_food", "nevo_item", "general_class", "general_subclasses", "A", "B", "C"])
@@ -273,6 +300,199 @@ def read_comparable() -> list[tuple[int, str, int, int, list[str], list[str]]]:
     with (OUT / "comparable_values.tsv").open(encoding="utf-8", newline="") as fh:
         return [(int(r["taco_food"]), r["nevo_item"], int(r["comparable_now"]), int(r["comparable_with_fixes"]),
                  r["gained_classes"].split(), r["lost_classes"].split()) for r in csv.DictReader(fh, delimiter="\t")]
+
+
+# ---------------------------------------------------------------- 1d. Vivishwan's Gemma 4 run, and every source of links
+
+GEMMA_WORKBOOK = OUT / "gemma" / "TACO_NEVO_Matching_Results.xlsx"  # Vivishwan's workbook; it names NEVO's foods: build/ only
+GEMMA_OUTCOMES = ("MATCH", "NO_MATCH", "UNCERTAIN")
+SOURCES = ("same FoodOn class", "FoodOn hierarchy (one step)", "names (kept mutual pairs)", "Gemma 4")
+CARBOHYDRATE = "CDNO_0200005"  # the general class NEVO's available carbohydrate (CHO) and TACO's total carbohydrate share
+
+
+def nevo_item(candidate_id: str) -> str:
+    """Vivishwan's version-specific NEVO id ('2021:1014') as this project's prefixed item ('nevocode21:1014')."""
+    year, code = str(candidate_id).split(":", 1)
+    return f"nevocode{year[2:]}:{code}"
+
+
+def gemma(workbook: Path = GEMMA_WORKBOOK) -> None:
+    """Read Vivishwan's TACO-to-NEVO matching (EmbeddingGemma retrieval and Gemma 4 selection, run on WUR's Anunna)
+    and keep codes only: OUT/gemma_matches.tsv, each TACO food's outcome and chosen NEVO item; OUT/gemma_top10.tsv,
+    its ten retrieved candidates; OUT/gemma_run.json, the workbook's SHA256 and counts."""
+    import hashlib
+
+    import pandas as pd
+
+    fm = pd.read_excel(workbook, sheet_name="Final_Matches")
+    top = pd.read_excel(workbook, sheet_name="Top10_Candidates")
+    with (OUT / "gemma_matches.tsv").open("w", encoding="utf-8", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t", lineterminator="\n")
+        w.writerow(["taco_food", "outcome", "nevo_item", "rank"])
+        for r in fm.sort_values("taco_id").itertuples():
+            chosen = r.outcome == "MATCH"
+            w.writerow([int(r.taco_id), r.outcome, nevo_item(r.selected_candidate_id) if chosen else "",
+                        int(r.selected_rank) if chosen else ""])
+    with (OUT / "gemma_top10.tsv").open("w", encoding="utf-8", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t", lineterminator="\n")
+        w.writerow(["taco_food", "rank", "nevo_item"])
+        for r in top.sort_values(["taco_id", "rank"]).itertuples():
+            w.writerow([int(r.taco_id), int(r.rank), nevo_item(r.candidate_id)])
+    meta = {"workbook": workbook.name, "workbook_sha256": hashlib.sha256(workbook.read_bytes()).hexdigest(),
+            "foods": len(fm), "outcomes": {o: int((fm.outcome == o).sum()) for o in GEMMA_OUTCOMES}, "candidates": len(top),
+            "retrieval": "google/embeddinggemma-300m", "selection": "google/gemma-4-31B-it", "run_by": "Vivishwan Dubey"}
+    (OUT / "gemma_run.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    print(f"{len(fm)} foods, {meta['outcomes']}; {OUT / 'gemma_matches.tsv'}", file=sys.stderr)
+
+
+def read_gemma() -> list[tuple[int, str, str]]:
+    with (OUT / "gemma_matches.tsv").open(encoding="utf-8", newline="") as fh:
+        return [(int(r["taco_food"]), r["outcome"], r["nevo_item"]) for r in csv.DictReader(fh, delimiter="\t")]
+
+
+def read_gemma_top10() -> dict[int, list[str]]:
+    out: dict[int, list[str]] = {}
+    with (OUT / "gemma_top10.tsv").open(encoding="utf-8", newline="") as fh:
+        for r in csv.DictReader(fh, delimiter="\t"):
+            out.setdefault(int(r["taco_food"]), []).append(r["nevo_item"])
+    return out
+
+
+def source_pairs() -> dict[str, set[tuple[int, str]]]:
+    """The (TACO food, NEVO item) pairs each source links."""
+    return {SOURCES[0]: set(same_class_pairs(taco_types(), lm.read_nevo())),
+            SOURCES[1]: {(t, it) for _, t, _, it, _ in read_hierarchy()},
+            SOURCES[2]: {(t, it) for t, it, _, _, kept in read_name_pairs() if kept},
+            SOURCES[3]: {(t, it) for t, outcome, it in read_gemma() if outcome == "MATCH"}}
+
+
+def nicefood_values(items: set[str]) -> tuple[dict[int, set[str]], dict[str, set[tuple[str, str]]]]:
+    """From Fuseki's nicefood dataset: TACO's CDNO classes with a number, by food; NEVO's (code, CDNO class or "") values
+    with a number, by item, for the items asked."""
+    endpoint = f"{sparql.dataset(sparql.NICEFOOD)}/sparql"
+    taco: dict[int, set[str]] = {}
+    for r in sparql.select(PREFIXES + f"""SELECT DISTINCT ?tf ?c WHERE {{ ?tf dcterms:isVersionOf <{TACO_SOURCE}> ;
+      fio:hasNutritionalValue ?v . ?v a ?c ; om:hasValue ?m . FILTER (STRSTARTS(STR(?c), "{OBO}CDNO_")) }}""", endpoint, timeout=3600):
+        taco.setdefault(int(r["tf"].rsplit("/", 1)[-1]), set()).add(r["c"].rsplit("/", 1)[-1])
+    ns = nevo_prefixes()
+    iri = {f"{ns[it.split(':', 1)[0]]}{it.split(':', 1)[1]}": it for it in items}
+    nevo: dict[str, set[tuple[str, str]]] = {}
+    asked = sorted(iri)
+    for start in range(0, len(asked), 200):
+        wanted = " ".join(f"<{i}>" for i in asked[start:start + 200])
+        for r in sparql.select(PREFIXES + f"""SELECT DISTINCT ?nf ?code ?c WHERE {{ VALUES ?nf {{ {wanted} }}
+          ?nf fio:hasNutritionalValue ?v . ?v om:hasValue ?m ; fio:hasNutrient ?code .
+          OPTIONAL {{ ?v a ?c . FILTER (STRSTARTS(STR(?c), "{OBO}CDNO_")) }} }}""", endpoint, timeout=3600):
+            nevo.setdefault(iri[r["nf"]], set()).add((r["code"].rsplit("#", 1)[-1], r["c"].rsplit("/", 1)[-1] if r.get("c") else ""))
+    return taco, nevo
+
+
+def sources() -> None:
+    """For every pair any source links, which sources link it and the CDNO classes for which both foods have a number,
+    now and with NEVO's four fixes, and whether NEVO's available carbohydrate meets TACO's total carbohydrate under one
+    class (Fuseki's nicefood dataset). Writes OUT/link_sources.tsv (codes and counts only)."""
+    fixes = taco_classes_for(FIXED_CODES)
+    by = source_pairs()
+    union = set().union(*by.values())
+    taco, nevo = nicefood_values({it for _, it in union})
+    with (OUT / "link_sources.tsv").open("w", encoding="utf-8", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t", lineterminator="\n")
+        w.writerow(["taco_food", "nevo_item", "same_class", "hierarchy", "names", "gemma", "comparable_now",
+                    "comparable_with_fixes", "false_carbohydrate"])
+        for t, it in sorted(union):
+            tv, nv = taco.get(t, set()), nevo.get(it, set())
+            now, after = comparable(tv, nv), comparable(tv, nv, fixes)
+            false = CARBOHYDRATE in now and ("CHO", CARBOHYDRATE) in nv
+            w.writerow([t, it, *("yes" if (t, it) in by[s] else "no" for s in SOURCES), len(now), len(after), "yes" if false else "no"])
+    print(f"{len(union)} pairs from {len(SOURCES)} sources; {OUT / 'link_sources.tsv'}", file=sys.stderr)
+
+
+def read_sources() -> list[tuple[int, str, list[bool], int, int, bool]]:
+    with (OUT / "link_sources.tsv").open(encoding="utf-8", newline="") as fh:
+        return [(int(r["taco_food"]), r["nevo_item"], [r[k] == "yes" for k in ("same_class", "hierarchy", "names", "gemma")],
+                 int(r["comparable_now"]), int(r["comparable_with_fixes"]), r["false_carbohydrate"] == "yes")
+                for r in csv.DictReader(fh, delimiter="\t")]
+
+
+# Vitória's review of the Gemma 4 matches (2026-12-07): each match accepted as the same food (exact), as the same
+# food that NEVO describes at a more general level (generic: an average of cuts or varieties), or not (none); and
+# the TACO foods linked to NEVO only through FoodOn's hierarchy, with no warning mark, judged the same food or not.
+# The decisions name NEVO's items by code, so they stay in build/.
+GEMMA_REVIEW = OUT / "gemma" / "review_answers.csv"
+RELATED_REVIEW = OUT / "gemma" / "review_related_answers.csv"
+LEVELS = ("exact", "generic", "none")
+CATEGORIES = ("same FoodOn class", "FoodOn classes one step apart", "NEVO food without a FoodOn class", "different FoodOn class")
+
+
+def read_review() -> list[tuple[int, str, str, str]]:
+    """(TACO food, NEVO item accepted or Gemma's, category, level) for each of Gemma 4's matches."""
+    out = []
+    with GEMMA_REVIEW.open(encoding="utf-8", newline="") as fh:
+        for r in csv.DictReader(fh):
+            alt = r["human_assessment"] == "ALTERNATIVE_MATCH"
+            out.append((int(r["taco_id"]), nevo_item(r["reviewed_nevo_candidate_id"] if alt else r["selected_candidate_id"]),
+                        r["category"], r["level"]))
+    return out
+
+
+def read_related_review() -> list[tuple[int, str, bool]]:
+    with RELATED_REVIEW.open(encoding="utf-8", newline="") as fh:
+        return [(int(r["taco_id"]), r["nevo_item"], r["same_food"] == "YES") for r in csv.DictReader(fh)]
+
+
+def review_figures() -> dict:
+    """Gemma 4's matches by category and level, and TACO's coverage in NEVO by level."""
+    rev, rel = read_review(), read_related_review()
+    by = {c: {lv: sum(1 for _, _, cat, lev in rev if cat == c and lev == lv) for lv in LEVELS} for c in CATEGORIES}
+    exact = {t for t, _, _, lev in rev if lev == "exact"} | {t for t, _, yes in rel if yes}
+    generic = {t for t, _, _, lev in rev if lev == "generic"} - exact
+    rows = read_sources()
+    same = {r[0] for r in rows if r[2][0]}
+    names = {r[0] for r in rows if r[2][2]}
+    family = {r[0] for r in rows if r[2][1]}
+    accepted = exact | generic
+    coverage = [("exact (reviewed)", len(exact)), ("exact or generic (reviewed)", len(accepted)),
+                ("and the same FoodOn class, not reviewed food to food", len(accepted | same)),
+                ("and kept name pairs, not reviewed", len(accepted | same | names)),
+                ("and the same FoodOn family (related, not equivalent)", len(accepted | same | names | family))]
+    return {"by": by, "matches": len(rev), "related": len({t for t, _, _ in rel}), "related_same": len({t for t, _, yes in rel if yes}),
+            "coverage": coverage, "foods": len(taco_types())}
+
+
+# The groups the report counts, as the sources (by position in SOURCES) a pair must have one of.
+SOURCE_GROUPS = [(SOURCES[0], (0,)), (SOURCES[2], (2,)), (SOURCES[3], (3,)), ("all but the hierarchy", (0, 2, 3)),
+                 (SOURCES[1], (1,)), ("all four", (0, 1, 2, 3))]
+
+
+def source_figures() -> dict:
+    """Per group of sources: pairs, TACO foods, comparable values now (without the false carbohydrate comparison), with
+    NEVO's four fixes, and pairs with the false comparison; and Gemma 4's outcomes against the FoodOn-class links."""
+    rows = read_sources()
+    out: dict = {"groups": {}}
+    for name, which in SOURCE_GROUPS:
+        sel = [r for r in rows if any(r[2][i] for i in which)]
+        out["groups"][name] = {"pairs": len(sel), "foods": len({r[0] for r in sel}), "now": sum(r[3] - r[5] for r in sel),
+                               "with_fixes": sum(r[4] for r in sel), "false": sum(r[5] for r in sel)}
+    out["unlinked"] = len(taco_types()) - out["groups"]["all four"]["foods"]
+    g = read_gemma()
+    out["outcomes"] = {o: sum(1 for _, oc, _ in g if oc == o) for o in GEMMA_OUTCOMES}
+    same = {}
+    for t, it in source_pairs()[SOURCES[0]]:
+        same.setdefault(t, set()).add(it)
+    top, chosen = read_gemma_top10(), {t: it for t, oc, it in g if oc == "MATCH"}
+    hier = source_pairs()[SOURCES[1]]
+    nevo_class = {i.item: i.foodon for i in lm.read_nevo()}
+    out["reference"] = {"foods": len(same), "in_top10": sum(1 for t in same if same[t] & set(top.get(t, []))),
+                        "matched": sum(1 for t in same if t in chosen),
+                        "matched_same": sum(1 for t in same if chosen.get(t) in same[t]),
+                        "abstained": sum(1 for t in same if t not in chosen)}
+    kinds = {"same": 0, "one step": 0, "different class": 0, "NEVO without a class": 0}
+    for t, it in chosen.items():
+        kinds["same" if it in same.get(t, set()) else "one step" if (t, it) in hier else
+              "NEVO without a class" if not nevo_class.get(it) else "different class"] += 1
+    out["gemma_kinds"] = kinds
+    out["run"] = json.loads((OUT / "gemma_run.json").read_text(encoding="utf-8"))
+    return out
 
 
 # ---------------------------------------------------------------- 2. names
@@ -397,13 +617,15 @@ def report() -> None:
             "| Mark | Rule | Pairs |",
             "| --- | --- | --- |",
             f"| {MARKS[0]} | that food's name states a state (raw, cooked or dried), its class does not: a case to review that food's class | {mk['A']} |",
-            f"| {MARKS[1]} | both names state a state, and no state in common (raw against boiled, dried against canned...) | {mk['B']} |",
+            f"| {MARKS[1]} | both names state a state, and they differ (raw against boiled, dried against canned...); a name that states cooking is cooked, whatever else it states | {mk['B']} |",
             f"| {MARKS[2]} | the more general class has {BROAD} or more direct FoodOn subclasses | {mk['C']} |",
             "| none of the three | the rules see no difference; only a person can say whether the two are the same food | " + str(mk["none"]) + " |",
             "",
             "The state words were chosen from the words these pairs' names actually use: NEVO's \"unprepared\" is read as raw",
             "and its \"prepared\" as cooked (a raw dish such as steak tartare is the exception a reviewer will see), canned and",
             "blanched as cooked, and \"fresh\" not at all, as in these names it is either redundant with raw or on a cooked food.",
+            "TACO's \"raw\" for legumes and salted fish is the dry product as bought (TACO's raw lentil is NEVO's dried lentil),",
+            "so for those foods raw counts as dried too.",
             f"The cut-off for C is a choice. At {', '.join(str(k) for k in BROAD_SENSITIVITY[:-1])} and {BROAD_SENSITIVITY[-1]} subclasses it would mark",
             f"{', '.join(str(mk['broad_at'][k]) for k in BROAD_SENSITIVITY[:-1])} and {mk['broad_at'][BROAD_SENSITIVITY[-1]]} pairs. In these pairs the more general",
             f"classes' counts jump from {mk['below']} to {mk['from']} subclasses, so any cut-off from {mk['below'] + 1} to {mk['from']} marks the same pairs.",
@@ -468,6 +690,72 @@ def report() -> None:
             "class give TACO's reviewed class as a candidate for it. Both lists are in `build/taco_nevo_links/name_cases.csv`.",
             "They are suggestions, not links: nothing is added to the graph.",
         ]
+    if (OUT / "link_sources.tsv").exists() and (OUT / "gemma_matches.tsv").exists():
+        s = source_figures()
+        run, oc, ref, kinds = s["run"], s["outcomes"], s["reference"], s["gemma_kinds"]
+        lines += [
+            "",
+            "## Every source together, with Vivishwan Dubey's Gemma 4 run",
+            "",
+            f"Vivishwan Dubey matched TACO's foods to NEVO's on WUR's Anunna cluster (workbook SHA256 `{run['workbook_sha256'][:16]}…`,",
+            f"kept in `build/` as it names NEVO's foods). `{run['retrieval']}` retrieves each TACO food's ten most similar NEVO",
+            f"items, by English and by bilingual names, and `{run['selection']}` picks one or abstains, given the names and",
+            "TACO's food group only, with no FoodOn class and no nutrient. "
+            f"Of the {run['foods']} foods: {oc['MATCH']} MATCH, {oc['NO_MATCH']} NO_MATCH, {oc['UNCERTAIN']} UNCERTAIN. No person has reviewed the matches yet.",
+            "",
+            "As the run saw no FoodOn class, the pairs of the same class are an independent reference, though a coarser one",
+            f"than a food-to-food match. Of the {ref['foods']} TACO foods with a NEVO food of the same class, {ref['in_top10']} had one among",
+            f"their ten candidates; Gemma 4 matched {ref['matched']} of them, {ref['matched_same']} to a NEVO food of the same class and",
+            f"{ref['matched'] - ref['matched_same']} to another, and abstained for {ref['abstained']}. Of its {oc['MATCH']} matches, {kinds['same']} are to a NEVO food of the same class,",
+            f"{kinds['one step']} one step apart, {kinds['different class']} of a class neither the same nor one step apart (cases for review: the two",
+            f"tables may type one food differently) and {kinds['NEVO without a class']} to a NEVO food without a class (TACO's reviewed class is a",
+            "candidate for it).",
+            "",
+            "| Source | Pairs | TACO foods | Comparable values now | With NEVO's four fixes | Pairs with the false carbohydrate comparison |",
+            "| --- | --- | --- | --- | --- | --- |",
+        ]
+        lines += [f"| {name} | {v['pairs']} | {v['foods']} | {v['now']} | {v['with_fixes']} | {v['false']} |" for name, v in s["groups"].items()]
+        lines += [
+            "",
+            "Comparable values now leave out the comparison of NEVO's available carbohydrate with TACO's total",
+            "carbohydrate, which share one CDNO class. Pairs one step apart are related foods rather than equal ones, so for",
+            f"comparing values the group without them is the one to use. {s['unlinked']} of TACO's {len(taco_types())} foods have no NEVO counterpart",
+            "from any source.",
+        ]
+    if GEMMA_REVIEW.exists() and RELATED_REVIEW.exists() and (OUT / "link_sources.tsv").exists():
+        rv = review_figures()
+        acc = {c: rv["by"][c]["exact"] + rv["by"][c]["generic"] for c in CATEGORIES}
+        tot = {lv: sum(rv["by"][c][lv] for c in CATEGORIES) for lv in LEVELS}
+        lines += [
+            "",
+            "## Vitória Maia's review of the Gemma 4 matches (7 December 2026)",
+            "",
+            f"Each of the {rv['matches']} matches was judged: the same food (exact), the same food that NEVO describes at a more general",
+            "level (generic: an average of cuts or varieties, such as lean beef for a named cut), or not (a different",
+            "species, cut, composition or preparation). The decisions name NEVO's items, so they stay in `build/`.",
+            "",
+            "| Gemma 4's match | Matches | Exact | Generic | Not | Accepted |",
+            "| --- | --- | --- | --- | --- | --- |",
+        ]
+        lines += [f"| {c} | {sum(rv['by'][c].values())} | {rv['by'][c]['exact']} | {rv['by'][c]['generic']} | {rv['by'][c]['none']} | "
+                  f"{100 * acc[c] / sum(rv['by'][c].values()):.1f}% |" for c in CATEGORIES]
+        lines += [
+            f"| all | {rv['matches']} | {tot['exact']} | {tot['generic']} | {tot['none']} | {100 * (tot['exact'] + tot['generic']) / rv['matches']:.1f}% |",
+            "",
+            "Where Gemma 4 and the FoodOn classes agree (the same class or one step apart), nearly every match is accepted;",
+            "where they disagree, fewer are: agreement between the model and the expert-reviewed classes is a sign of when",
+            f"the model can be trusted. Of the {rv['related']} TACO foods linked to NEVO only through FoodOn's hierarchy with no warning mark,",
+            f"{rv['related_same']} were judged the same food as a NEVO item.",
+            "",
+            "| TACO's foods with a NEVO counterpart | Foods | Share |",
+            "| --- | --- | --- |",
+        ]
+        lines += [f"| {name} | {n} | {100 * n / rv['foods']:.1f}% |" for name, n in rv["coverage"]]
+        lines += [
+            "",
+            "Equivalent foods are the exact and the generic ones; foods of the same FoodOn family are related, for queries by",
+            "kind of food, not for comparing values.",
+        ]
     REPORT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"wrote {REPORT}", file=sys.stderr)
 
@@ -479,9 +767,12 @@ def main() -> int:
     sub.add_parser("classify", help="mark the pairs one step apart for review; nothing is removed (Fuseki's taco_nevo dataset)")
     sub.add_parser("nutrients", help="comparable values in the pairs of the same class, now and with NEVO's four fixes (Fuseki's nicefood dataset)")
     sub.add_parser("names", help="mutual nearest neighbours by name (the paper's libraries)")
+    sub.add_parser("gemma", help="Vivishwan's Gemma 4 matching, codes only (the workbook in build/taco_nevo_links/gemma/)")
+    sub.add_parser("sources", help="comparable values for every source of links and their union (Fuseki's nicefood dataset)")
     sub.add_parser("report", help="analysis/taco_nevo_links.md")
     args = parser.parse_args()
-    {"hierarchy": hierarchy, "classify": classify, "nutrients": nutrients, "names": names, "report": report}[args.command]()
+    {"hierarchy": hierarchy, "classify": classify, "nutrients": nutrients, "names": names, "gemma": gemma, "sources": sources,
+     "report": report}[args.command]()
     return 0
 
 
