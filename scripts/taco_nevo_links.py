@@ -701,7 +701,9 @@ def report() -> None:
             f"kept in `build/` as it names NEVO's foods). `{run['retrieval']}` retrieves each TACO food's ten most similar NEVO",
             f"items, by English and by bilingual names, and `{run['selection']}` picks one or abstains, given the names and",
             "TACO's food group only, with no FoodOn class and no nutrient. "
-            f"Of the {run['foods']} foods: {oc['MATCH']} MATCH, {oc['NO_MATCH']} NO_MATCH, {oc['UNCERTAIN']} UNCERTAIN. No person has reviewed the matches yet.",
+            f"Of the {run['foods']} foods: {oc['MATCH']} MATCH, {oc['NO_MATCH']} NO_MATCH, {oc['UNCERTAIN']} UNCERTAIN. "
+            + ("A person's review of the matches follows below." if GEMMA_REVIEW.exists() and RELATED_REVIEW.exists()
+               else "No person has reviewed the matches yet."),
             "",
             "As the run saw no FoodOn class, the pairs of the same class are an independent reference, though a coarser one",
             f"than a food-to-food match. Of the {ref['foods']} TACO foods with a NEVO food of the same class, {ref['in_top10']} had one among",

@@ -87,7 +87,7 @@ They are suggestions, not links: nothing is added to the graph.
 Vivishwan Dubey matched TACO's foods to NEVO's on WUR's Anunna cluster (workbook SHA256 `e31ae509cf7fe0b0…`,
 kept in `build/` as it names NEVO's foods). `google/embeddinggemma-300m` retrieves each TACO food's ten most similar NEVO
 items, by English and by bilingual names, and `google/gemma-4-31B-it` picks one or abstains, given the names and
-TACO's food group only, with no FoodOn class and no nutrient. Of the 597 foods: 287 MATCH, 297 NO_MATCH, 13 UNCERTAIN. No person has reviewed the matches yet.
+TACO's food group only, with no FoodOn class and no nutrient. Of the 597 foods: 287 MATCH, 297 NO_MATCH, 13 UNCERTAIN. A person's review of the matches follows below.
 
 As the run saw no FoodOn class, the pairs of the same class are an independent reference, though a coarser one
 than a food-to-food match. Of the 135 TACO foods with a NEVO food of the same class, 126 had one among
